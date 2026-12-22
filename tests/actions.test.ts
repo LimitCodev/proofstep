@@ -50,7 +50,7 @@ const twelve = [...rules, ...rules].slice(0, 12);
 for (const [name, input, error, hint] of [
   ['truncated JSON', full.slice(0, full.length / 2), 'NOT_A_RULE', /not complete JSON/],
   ['empty', '  ', 'INVALID_INPUT', /JSON string/],
-  ['12 rules', text({ cloud: true, rules: twelve }), 'MORE_THAN_ONE_RULE', /12 rules.*Copy for chat/],
+  ['12 rules', text({ cloud: true, rules: twelve }), 'MORE_THAN_ONE_RULE', /12 rules.*Check a rewrite.*Edit as JSON/],
   ['60,001 characters', full + ' '.repeat(60_001 - full.length), 'TOO_LARGE', /60,000/],
 ] as const) test(name, () => {
   for (const out of [verifyRule({ original_rule: input, candidate_rule: full }), verifyRule({ original_rule: full, candidate_rule: input }), explainCost({ rule: input }), optimizeRule({ rule: input })]) {
@@ -122,6 +122,15 @@ test('a real secret comes back intact in the rule and nowhere else', () => {
   const { rule, ...rest } = optimize(r); assert.equal(rest.changed, true); assert.ok(rule.includes(url)); assert.ok(!text(rest).includes('hooks.slack'));
   const v = verify(text(made(hook('4', url))), text(made(hook('4', 'https://evil.example/?q=1'))));
   assert.equal(v.verdict, 'refuted'); assert.ok(!/https:|evil|~hidden/.test(text(v)));
+});
+test('a link with a secret inside is hidden whole', () => {
+  const v = verify(text(made(comment({ comment: 'go to https://e.example/?token=canary123&a=1 now' }))), text(made(comment({ comment: 'b' }))));
+  assert.match(v.counterexample!.before[0]!, /go to \[link 1\] now/);
+});
+test('the agent and the skill name buttons that exist', async () => {
+  const { check, results, start } = await import('../static/app/src/copy');
+  for (const f of ['resources/agent/prompt.txt', 'skills/proofstep/SKILL.md'])
+    for (const button of [start.check, check.editJson, results.prepare]) assert.ok(readFileSync(f, 'utf8').includes(button), `${f}: ${button}`);
 });
 test('text that only differs where it is hidden or cut still reads as different', () => {
   const v = verify(text(made(comment({ comment: 'x'.repeat(900) + 'a' }))), text(made(comment({ comment: 'x'.repeat(900) + 'b' }))));

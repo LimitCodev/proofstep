@@ -18,7 +18,9 @@ function verifySafely(before: Logic, after: Logic): Proof {
   if (hasRoundedNumber([before, after])) return ROUNDED;
   try { return verify(before, after, { budget: VERIFY_BUDGET }); } catch (e) {
     if (e instanceof EngineUnavailable) throw e;
-    return { verdict: 'unknown', reason: 'UNSUPPORTED_COMPONENT', detail: codeOf(e) === 'NOT_A_RULE' ? 'not a rule' : 'the checker crashed on this rule' };
+    const error = codeOf(e);
+    if (error !== 'NOT_A_RULE') console.error(JSON.stringify({ name: 'verify', error })); // the batch still answers ok
+    return { verdict: 'unknown', reason: 'UNSUPPORTED_COMPONENT', detail: error === 'NOT_A_RULE' ? 'not a rule' : 'the checker crashed on this rule' };
   }
 }
 

@@ -19,6 +19,7 @@ export function analyzeOne(ref: number, logic: Logic, o: Options = {}): RuleResu
   try { return { ref, ...call({ op: 'analyze', logic, ...o }) }; } catch (e) {
     const detail = e instanceof EngineCrash ? 'the checker crashed on this rule' : e instanceof NotARule ? 'not a rule' : null;
     if (!detail) throw e;
+    if (e instanceof EngineCrash) console.error(JSON.stringify({ name: 'analyze', error: 'ENGINE_CRASH' })); // the batch still answers ok
     return { ref, outcome: 'not_analyzed', rewrites: [], refused: [], skipped: [], opaque: [], warnings: [],
       proof: { verdict: 'unknown', reason: 'UNSUPPORTED_COMPONENT', detail } };
   }
