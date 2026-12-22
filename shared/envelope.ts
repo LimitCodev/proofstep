@@ -9,7 +9,8 @@ export type Parsed =
   | { ok: false; code: 'NOT_JSON' | 'NOT_AN_AUTOMATION_EXPORT' };
 
 /** Tested on the key without `_`, `-` or spaces. Hiding too much is harmless: the engine only compares these texts. */
-const SECRET_KEY = /(token|secret|passw(or)?d|passphrase|apikey|privatekey|accesskey|authorization|credentials?|url)$/i;
+const SECRET_WORD = String.raw`(?:token|secret|passw(?:or)?d|passphrase|credentials?|(?:api|private|access|secret|signing|encryption|shared|client|auth)[_-]?key)(?:[_-]?(?:value|hash))?`;
+const SECRET_KEY = new RegExp(`(?:${SECRET_WORD}|authorization|url)$`, 'i');
 const isSecretKey = (k: string): boolean => SECRET_KEY.test(k.replace(/[_\-\s]/g, ''));
 const SAFE_HEADER = /^(content-type|accept|accept-language|user-agent)$/i;
 const SMART = /\{\{[^{}]*\}\}/g;
@@ -62,10 +63,10 @@ export const quietSite = (rules: RuleJson[]): boolean => rules.length > 0 && rul
 /** Tokens inside free text. The first alternative eats smart values, so they always stay visible. */
 const TOKEN = new RegExp([
   String.raw`(?<keep>\{\{[^{}]*\}\}|~hidden:\d+~)`,
-  String.raw`(?<auth>\bauthorization["']?\s*[:=]\s*["']?(?:(?:Bearer|Basic|Token|Digest)\s+)?)(?!~hidden:)[^\s"'&<>{},;()]+`,
+  String.raw`(?<auth>\bauthorization["']?\s*[:=]\s*["']?(?:[a-z][\w-]*[ \t]+(?=[^\s"'<>]))?)(?!~hidden:)(?:\{\{[^{}]*\}\}|[^"'\r\n<>{}])+`,
   String.raw`(?<bearer>\b(?:Bearer|Basic)\s+)(?!~hidden:)(?:(?=\S*\d)[\w.~+/=-]{6,}|[\w.~+/=-]{16,}|[\w+/]{6,}={1,2})`,
-  String.raw`(?<userinfo>\bhttps?:\/\/)(?!~hidden:)[^\s/@"'<>{}]+(?=@)`,
-  String.raw`(?<assign>(?:[\w-]*(?:token|secret|password|passwd|passphrase|(?:api|private|access)[_-]?key)["']?\s*[:=]\s*["']?|\bkey=(?![A-Z][A-Z0-9_]*-\d+(?![\w-]))))(?!~hidden:)[^\s"'&<>{},;()]{3,}`,
+  String.raw`(?<userinfo>\bhttps?:\/\/)(?!~hidden:)(?:\{\{[^{}]*\}\}|[^\s/?#"'<>{}])+(?=@)`,
+  String.raw`(?<assign>(?:${SECRET_WORD}["']?\s*[:=]\s*["']?|\bkey=(?![A-Z][A-Z0-9_]*-\d+(?![\w-]))))(?!~hidden:)[^\s"'&<>{},;()]{3,}`,
   String.raw`\bAT(?:ATT|CTT|STT)[\w=.-]{8,}`,
   String.raw`\b(?:gh[pousr]_|github_pat_|glpat-|xox[abprs]-|sk-)[\w-]{12,}`,
   String.raw`\beyJ[\w-]+\.[\w-]+\.[\w-]*`,
