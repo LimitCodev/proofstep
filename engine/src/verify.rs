@@ -522,39 +522,45 @@ pub fn cost_within(v: &Value, link: bool, budget: u64) -> Result<Cost, Stop> {
     let r = Rule::parse(v).map_err(|e| Stop::new(Reason::UnsupportedComponent, "", e))?;
     let p = compile(&r, link)?;
     let d = Domains::collect(&[&p])?;
-    let sem = Sem { live: [true; 3], stop_rule: true, havoc: true, link };
-    let mut or = Oracle::default();
+    // a false condition inside a path stops the path or the whole rule: the range covers both readings
+    let both = Sem::relevant(false, link, &[&p]).iter().any(|s| s.stop_rule);
     let mut c = Cost::default();
     let (mut num, mut den) = (0.0, 0.0);
-    loop {
-        let o = Machine::new(sem, &d, &mut or, false).run(&p);
-        c.states += 1;
-        let w = or.weight();
-        c.worst_1 = c.worst_1.max(o.billed(1));
-        c.worst_10 = c.worst_10.max(o.billed(10));
-        if o.billed(1) > 0 {
-            let k = path_cost(&o);
-            let rank = |k: PathCost| (k.base + k.per_item, k.per_item);
-            if c.acting_states == 0 || rank(k) < rank(c.cheapest) {
-                c.cheapest = k
+    for stop_rule in if both { &[true, false][..] } else { &[true] } {
+        let sem = Sem { live: [true; 3], stop_rule: *stop_rule, havoc: true, link };
+        let mut or = Oracle::default();
+        let mut paths = 0;
+        loop {
+            let o = Machine::new(sem, &d, &mut or, false).run(&p);
+            paths += 1;
+            c.states += 1;
+            let w = or.weight();
+            c.worst_1 = c.worst_1.max(o.billed(1));
+            c.worst_10 = c.worst_10.max(o.billed(10));
+            // `billed(0)`: a branch may find no items
+            c.free |= o.billed(0) == 0;
+            if o.billed(1) > 0 {
+                let k = path_cost(&o);
+                let rank = |k: PathCost| (k.base + k.per_item, k.per_item);
+                if c.acting_states == 0 || rank(k) < rank(c.cheapest) {
+                    c.cheapest = k
+                }
+                if rank(k) > rank(c.dearest) {
+                    c.dearest = k
+                }
+                c.acting_states += 1;
+                num += w * o.billed(1) as f64;
+                den += w
             }
-            if rank(k) > rank(c.dearest) {
-                c.dearest = k
+            if paths > STATE_CAP {
+                return Err(Stop::new(Reason::TooManyCases, "", format!("more than {STATE_CAP} paths")));
             }
-            c.acting_states += 1;
-            num += w * o.billed(1) as f64;
-            den += w
-        } else {
-            c.free = true
-        }
-        if c.states > STATE_CAP {
-            return Err(Stop::new(Reason::TooManyCases, "", format!("more than {STATE_CAP} paths")));
-        }
-        if c.states as u64 > budget {
-            return Err(Stop::new(Reason::OutOfBudget, "", "the analysis budget ran out"));
-        }
-        if !or.advance() {
-            break;
+            if c.states as u64 > budget {
+                return Err(Stop::new(Reason::OutOfBudget, "", "the analysis budget ran out"));
+            }
+            if !or.advance() {
+                break;
+            }
         }
     }
     c.mean_acting = if den > 0.0 { num / den } else { 0.0 };

@@ -3,7 +3,11 @@
 //! https://support.atlassian.com/cloud-automation/docs/how-is-my-usage-calculated/
 mod common;
 use common::*;
-use engine::{exec::*, ir::Rule};
+use engine::{
+    exec::*,
+    ir::Rule,
+    verify::{cost, PathCost},
+};
 use serde_json::{json, Value};
 
 /// Billed steps for a chosen outcome: `yes` lists, per read variable in order, the pick index (0 = true / first literal).
@@ -102,4 +106,25 @@ fn exempt_components() {
 fn pushed_branch_condition_saves_three() {
     let r = created(vec![branch("(project = A) AND (a = 1)", vec![comment("x")])]); // 2 matching items
     assert_eq!(billed(&r, &[0, 0], 2), 4)
+}
+
+fn range(r: &Value) -> (PathCost, PathCost, bool) {
+    let c = cost(r, false).unwrap();
+    (c.cheapest, c.dearest, c.free)
+}
+/// We don't know whether a false condition inside a path stops the path or the whole rule, so the range covers both.
+#[test]
+fn range_covers_both_ways_to_stop_inside_a_path() {
+    let steps = |base| PathCost { base, per_item: 0 };
+    let r = created(vec![iff(vec![path(vec![], vec![jql("a = 1"), webhook()])]), comment("x")]);
+    assert_eq!(range(&r), (steps(4), steps(5), true));
+    let r = created(vec![iff(vec![path(vec![jql("priority = High")], vec![jql("priority = Low")])]), comment("x")]);
+    assert_eq!(range(&r), (steps(4), steps(5), true));
+}
+#[test]
+fn free_when_the_only_action_is_in_a_branch_without_items() {
+    assert!(!range(&created(vec![comment("x")])).2);
+    let mut b = branch("", vec![comment("x")]);
+    b["value"]["relatedType"] = json!("subtasks");
+    assert_eq!(range(&created(vec![b])), (PathCost { base: 2, per_item: 1 }, PathCost { base: 2, per_item: 1 }, true));
 }
