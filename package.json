@@ -3,13 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
-  "type": "commonjs",
   "engines": {
     "node": "^22.23.4 || ^24.22.1 || >=26.12.1"
   },
   "scripts": {
     "engine": "node tools/embed-engine.mjs",
     "engine:check": "node tools/embed-engine.mjs --check",
+    "engine:verify": "node tools/embed-engine.mjs --verify",
     "build": "npm --prefix static/app run build",
     "types": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tests/tsconfig.json",
     "test": "node --import tsx --test \"tests/**/*.test.ts\"",

@@ -32,3 +32,13 @@ jobs:
       - run: if [ -f static/app/package.json ]; then npm --prefix static/app ci; fi
       - run: pip install --quiet pyyaml
       - run: scripts/check.sh app
+  artifacts:
+    # The committed Wasm and asm.js must be exactly what engine/ builds, not only carry the right label.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run engine:verify

@@ -14,10 +14,14 @@ function load(): Exports {
     } catch (e) { console.error('wasm unavailable, using asm.js', (e as Error).name); }
   }
   backend = 'asmjs';
-  return (ex = require('./asm') as Exports);      // lazy: parsed only if Wasm fails
+  try {
+    delete require.cache[require.resolve('./asm')]; // after a crash the cached module still holds the broken memory
+    return (ex = require('./asm') as Exports);      // lazy: parsed only if Wasm fails
+  } catch (e) { throw new EngineUnavailable((e as Error).name); }
 }
 
 export class EngineCrash extends Error {}
+export class EngineUnavailable extends Error {}
 
 export function engine<T>(input: unknown): T {
   const e = load();

@@ -1,0 +1,28 @@
+# Testing instructions
+
+About one minute to install and two minutes for the main result. You need a Jira Cloud site where you are an admin. Steps 1 to 5 need no data, Rovo or setup.
+
+## Install
+
+1. Open the installation link from our submission, choose your site and install the app. It asks for one permission, `read:jira-work`.
+2. In Jira, open **Apps > ProofStep**.
+
+## See the main result
+
+3. Select **Check a rewrite**, then **Load a tempting example**, then **Check**.
+   You should see **Not the same** and a case: the project is LUM, the work type is Incident and the priority isn't Highest. The original sets the priority and sends the email. The rewrite does nothing.
+4. Select **Load the fixed version**, then **Check**. You should see **Same result**.
+
+## See the second use
+
+5. Go back and select **Try it with sample rules**. You should see 8 rules, 7 of them with fewer steps. Open any rule to see it before and after.
+
+Nothing is written to your site, so there is nothing to undo.
+
+## Use your own rules
+
+6. In Jira's automation settings, open the **…** menu and select **Export flows**.
+7. Drop the file in ProofStep. Pick the rules you want, select **Prepare download**, and download the file.
+8. Back in automation, open the **…** menu and select **Import flows**. Imported rules arrive turned off. Turn off the original before you turn on the new one.
+
+An export can contain tokens. ProofStep hides URLs, tokens and headers in your browser and stores nothing.

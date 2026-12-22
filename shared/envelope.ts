@@ -8,7 +8,10 @@ export type Parsed =
   | { ok: true; root: Obj; rules: RuleJson[]; shape: 'export' | 'api' | 'rule' }
   | { ok: false; code: 'NOT_JSON' | 'NOT_AN_AUTOMATION_EXPORT' };
 
-const SECRET_KEY = /^(webhookToken|webhookUrl|url|token|secret|password|apiKey|accessToken|authToken)$/i;
+/** Tested on the key without `_`, `-` or spaces. Hiding too much is harmless: the engine only compares these texts. */
+const SECRET_WORD = String.raw`(?:token|secret|passw(?:or)?d|passphrase|credentials?|(?:api|private|access|secret|signing|encryption|shared|client|auth)[_-]?key)(?:[_-]?(?:value|hash))?`;
+const SECRET_KEY = new RegExp(`(?:${SECRET_WORD}|authorization|url)$`, 'i');
+const isSecretKey = (k: string): boolean => SECRET_KEY.test(k.replace(/[_\-\s]/g, ''));
 const SAFE_HEADER = /^(content-type|accept|accept-language|user-agent)$/i;
 const SMART = /\{\{[^{}]*\}\}/g;
 const isObj = (x: unknown): x is Obj => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -19,6 +22,8 @@ export function parseExport(text: string): Parsed {
   let root: unknown;
   try { root = JSON.parse(text.replace(/^\uFEFF/, '')); } catch { return { ok: false, code: 'NOT_JSON' }; }
   if (!isObj(root)) return { ok: false, code: 'NOT_AN_AUTOMATION_EXPORT' };
+  // Two rules in one wrapper: we would check one and Jira, or a person, could read the other.
+  if (['rules', 'rule', 'trigger'].filter((k) => k in root).length > 1) return { ok: false, code: 'NOT_AN_AUTOMATION_EXPORT' };
   if (Array.isArray(root.rules)) return { ok: true, root, rules: root.rules as RuleJson[], shape: 'export' }; // entries may be broken: check isRule
   if (isRule(root.rule)) return { ok: true, root, rules: [root.rule], shape: 'api' }; // { rule, connections }
   if (isRule(root)) return { ok: true, root, rules: [root], shape: 'rule' };
@@ -60,8 +65,10 @@ export const quietSite = (rules: RuleJson[]): boolean => rules.length > 0 && rul
 /** Tokens inside free text. The first alternative eats smart values, so they always stay visible. */
 const TOKEN = new RegExp([
   String.raw`(?<keep>\{\{[^{}]*\}\}|~hidden:\d+~)`,
-  String.raw`(?<bearer>\b(?:Bearer|Basic)\s+)(?!~hidden:)(?=\S*\d)[\w.~+/=-]{6,}`,
-  String.raw`(?<assign>(?:[\w-]*(?:token|secret|password|passwd|api[_-]?key)["']?\s*[:=]\s*["']?|\bkey=(?![A-Z][A-Z0-9_]*-\d+(?![\w-]))))(?!~hidden:)[^\s"'&<>{},;()]{6,}`,
+  String.raw`(?<auth>\bauthorization["']?\s*[:=]\s*["']?)(?!~hidden:)[^\r\n]+`, // the whole line: schemes and quoted parts vary too much to pick from
+  String.raw`(?<bearer>\b(?:Bearer|Basic)\s+)(?!~hidden:)(?:(?=\S*\d)[\w.~+/=-]{6,}|[\w.~+/=-]{16,}|[\w+/]{6,}={1,2})`,
+  String.raw`(?<userinfo>\bhttps?:\/\/)(?!~hidden:)(?:\{\{[^{}]*\}\}|[^\s/?#"'<>{}])+(?=@)`,
+  String.raw`(?<assign>(?:${SECRET_WORD}["']?\s*[:=]\s*["']?|\bkey=(?![A-Z][A-Z0-9_]*-\d+(?![\w-]))))(?!~hidden:)[^\s"'&<>{},;()]{3,}`,
   String.raw`\bAT(?:ATT|CTT|STT)[\w=.-]{8,}`,
   String.raw`\b(?:gh[pousr]_|github_pat_|glpat-|xox[abprs]-|sk-)[\w-]{12,}`,
   String.raw`\beyJ[\w-]+\.[\w-]+\.[\w-]*`,
@@ -70,18 +77,20 @@ const TOKEN = new RegExp([
 const MARK = /~hidden:\d+~(?:\{\{[^{}]*\}\})*/g;
 export class Vault {
   #to = new Map<string, string>(); #back = new Map<string, string>();
+  /** Rule text is untrusted: with a guessable mark, a URL that says `~hidden:1~` would equal the first real secret and look unchanged. */
+  #nonce = Array.from(crypto.getRandomValues(new Uint32Array(2)), (n) => String(n).padStart(10, '0')).join('');
   hide(s: string): string {
     if (this.#back.has(s)) return s; // already went through this vault
     const known = this.#to.get(s); if (known) return known;
-    const m = `~hidden:${this.#to.size + 1}~${(s.match(SMART) ?? []).join('')}`; // smart values stay visible: they are data dependencies
+    const m = `~hidden:${this.#nonce}${this.#to.size + 1}~${(s.match(SMART) ?? []).join('')}`; // smart values stay visible: they are data dependencies
     this.#to.set(s, m); this.#back.set(m, s); return m;
   }
   /** Tokens written inside a comment or a body: hides only the token. */
   hideTokens(s: string): string {
     return s.replace(TOKEN, (hit: string, ...rest: unknown[]) => {
-      const g = rest[rest.length - 1] as { keep?: string; bearer?: string; assign?: string };
+      const g = rest[rest.length - 1] as { keep?: string; auth?: string; bearer?: string; userinfo?: string; assign?: string };
       if (g.keep) return hit;
-      const lead = g.bearer ?? g.assign ?? '';
+      const lead = g.auth ?? g.bearer ?? g.userinfo ?? g.assign ?? '';
       return lead + this.hide(hit.slice(lead.length));
     });
   }
@@ -89,7 +98,7 @@ export class Vault {
   #walk(v: unknown, key: string, parent: Obj | null, inHeaders: boolean): unknown {
     if (typeof v === 'string') {
       const header = key === 'value' && !!parent && typeof parent.name === 'string' && (inHeaders || 'id' in parent) && !SAFE_HEADER.test(parent.name);
-      return v && (SECRET_KEY.test(key) || header) ? this.hide(v) : this.hideTokens(v);
+      return v && (isSecretKey(key) || header) ? this.hide(v) : this.hideTokens(v);
     }
     if (Array.isArray(v)) return v.map((x) => this.#walk(x, key, parent, inHeaders || /headers$/i.test(key)));
     if (isObj(v)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, this.#walk(x, k, v, inHeaders)]));
@@ -102,6 +111,22 @@ export class Vault {
   }
   /** A hidden token can be followed by a smart value that was never part of it. */
   #restore(m: string): string { const id = m.slice(0, m.indexOf('~', 1) + 1), t = this.#back.get(id); return t === undefined ? m : t + m.slice(id.length); }
+  /** Hides every secret this vault knows, wherever it appears in a text about the rule. */
+  scrub(s: string): string {
+    const marks = new Map<string, string>();
+    for (const [secret, mark] of this.#to) if (secret.length > 2) marks.set(secret, mark).set(JSON.stringify(secret).slice(1, -1), mark);
+    if (!marks.size) return s;
+    // Every place where a secret appears. Places that overlap become one, so no piece of the longer secret is left.
+    const found: [number, number, string][] = [];
+    for (const [secret, mark] of marks) for (let at = s.indexOf(secret); at >= 0; at = s.indexOf(secret, at + 1)) found.push([at, at + secret.length, mark]);
+    found.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+    let out = '', end = 0;
+    for (const [from, to, mark] of found) {
+      if (from >= end) out += s.slice(end, from) + mark.replace(/^(~hidden:\d+~).*$/s, '$1'); // the rest of a mark may hold another secret
+      end = Math.max(end, to);
+    }
+    return out + s.slice(end);
+  }
   get size(): number { return this.#to.size; }
 }
 
