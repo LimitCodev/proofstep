@@ -44,18 +44,28 @@ Which file uses which file, and the names it takes from it. Written by `node too
   - `ui/basics.tsx`: Button, Notice, Status, StatusMark, Technical
   - `ui/proof.tsx`: Assumptions, Counterexample
   - `words/summary.ts`: why
+- **Download.tsx**
+  - `copy/results.ts`: results
+  - `ui/basics.tsx`: Button, Notice, StatusMark, Technical
+  - `useDownload.ts`: useDownload
 - **Results.tsx**
-  - `shared/contracts.ts`: RuleResult
   - `shared/envelope.ts`: Vault
+  - `Download.tsx`: Download
+  - `ResultsTable.tsx`: ResultsTable, View
   - `Rule.tsx`: Rule
-  - `api.ts`: CallFailed
   - `copy/check.ts`: check
-  - `copy/results.ts`: OUTCOME, results
-  - `copy/rule.ts`: rule
-  - `final.ts`: FinalFile, buildFinal
-  - `flow.ts`: analyzeAll
+  - `copy/results.ts`: results
   - `read.ts`: File_
   - `ui/basics.tsx`: Button, Notice, OUTCOME_MARK, StatusMark, Technical, Title
+  - `useAnalysis.ts`: useAnalysis
+  - `useDownload.ts`: useDownload
+- **ResultsTable.tsx**
+  - `shared/contracts.ts`: RuleResult
+  - `shared/envelope.ts`: RuleJson
+  - `copy/results.ts`: OUTCOME, results
+  - `copy/rule.ts`: rule
+  - `ui/basics.tsx`: Button, OUTCOME_MARK, StatusMark
+  - `useAnalysis.ts`: Got, Phase
   - `words/summary.ts`: cost
 - **Rule.tsx**
   - `shared/contracts.ts`: RuleResult
@@ -130,6 +140,18 @@ Which file uses which file, and the names it takes from it. Written by `node too
   - `copy/words.ts`: words
   - `words/compare.ts`: Mark, compareSteps
   - `words/steps.ts`: Step, steps
+- **useAnalysis.ts**
+  - `shared/contracts.ts`: RuleResult
+  - `shared/envelope.ts`: RuleJson, Vault
+  - `flow.ts`: analyzeAll
+- **useDownload.ts**
+  - `shared/contracts.ts`: RuleResult
+  - `shared/envelope.ts`: Vault
+  - `api.ts`: CallFailed
+  - `copy/results.ts`: results
+  - `final.ts`: FinalFile, buildFinal
+  - `read.ts`: File_
+  - `useAnalysis.ts`: Got
 - **words/compare.ts**
   - `copy/words.ts`: words
   - `words/steps.ts`: Step
