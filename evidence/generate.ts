@@ -179,6 +179,8 @@ export function vocabulary(...rules: Logic[]): Vocabulary {
     if (typeof (v as { jql?: Json }).jql === 'string') jql(v.jql);
     if (n.type === 'jira.lookup.issues') jql((v.query as { value: string }).value);
     if (n.type === 'jira.issue.condition') { const c = v.compareValue as { type: string; value: string } | null, ref = (v.selectedField as { value: string }).value; add(ref, 'ID'); if (c && c.value) (v.comparison === 'ONE_OF' ? JSON.parse(c.value) as string[] : [c.value]).forEach((t) => add(ref, c.type, t)); }
+    // `{{issue.priority.name}} equals High`: some site must have a priority called High.
+    if (n.type === 'jira.comparator.condition') { const f = /^\{\{issue\.(?:latest\.)?(\w+)(?:\.name)?\}\}$/.exec(String(v.first)); if (f && v.second && !String(v.second).includes('{{')) add(f[1], 'NAME', v.second); }
     for (const o of ((v as { operations?: { field: { value: string }; value: { type?: string; value?: string } | null }[] }).operations ?? [])) { add(o.field.value, 'ID'); if (o.value?.type) add(o.field.value, o.value.type, o.value.value); }
     if (n.type === 'jira.issue.transition') { const d = v.destinationStatus as { type: string; value: string }; add('status', d.type, d.value); }
     n.conditions?.forEach(walk); n.children?.forEach(walk);
