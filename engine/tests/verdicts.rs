@@ -107,7 +107,7 @@ fn assumptions_travel_with_the_proof() {
 }
 /// `{"type": "ID", "value": "1"}` may be the priority called High, and the field called Team may be customfield_10080.
 #[test]
-fn an_edit_that_names_a_value_in_another_way_is_unknown() {
+fn a_value_named_in_another_way_is_unknown() {
     let set = |field: (&str, &str), value: (&str, &str)| {
         let mut e = edit(&[(field.1, value.0, value.1)], true);
         e["value"]["operations"][0]["field"]["type"] = json!(field.0);
@@ -129,6 +129,13 @@ fn an_edit_that_names_a_value_in_another_way_is_unknown() {
         assert_eq!(verify(&a, &b, false).name(), "REFUTED");
     }
     assert_eq!(verify(&to("NAME", "Done"), &to("NAME", "Open"), false).name(), "REFUTED");
+    // the same edit twice, one of them renamed
+    let twice = |ns, v| created(vec![edit(&[("priority", "NAME", "High")], true), comment("x"), edit(&[("priority", ns, v)], true)]);
+    assert_eq!(reason(&twice("NAME", "High"), &twice("ID", "1")), Reason::UnsupportedValue);
+    // conditions on fields that may hold several values are compared as text
+    let when = |ns: &str, v: &str| created(vec![field("components", "EQUALS", ns, v), comment("x")]);
+    assert_eq!(reason(&when("NAME", "API"), &when("ID", "10000")), Reason::UnsupportedValue);
+    assert_eq!(verify(&when("NAME", "API"), &when("NAME", "Web"), false).name(), "REFUTED");
     let mut b = set(("ID", "priority"), ("ID", "1"));
     b["components"].as_array_mut().unwrap().pop();
     assert_eq!(verify(&a, &b, false).name(), "REFUTED");
