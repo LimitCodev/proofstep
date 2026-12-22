@@ -1,0 +1,34 @@
+.scene { position: relative; } #top { height: 360svh; } #find { height: 620svh; }
+.stage { position: sticky; top: 0; height: 100svh; overflow: clip; }
+.say { will-change: transform, opacity; }
+#top .stage .wrap { height: 100%; display: grid; grid-template-columns: 1.08fr 1fr; align-items: center; gap: 2rem; }
+#top .words, #find .words { display: grid; align-items: center; } .words > * { grid-area: 1 / 1; }
+#top .say h2 { font-size: clamp(2.7rem, 5.8vw, 5rem); }
+.live #top .say:first-child > * { animation: rise 1s both cubic-bezier(.2, .8, .2, 1); } .live #top .say:first-child > :nth-child(2) { animation-delay: .15s; } .live #top .say:first-child > :nth-child(3) { animation-delay: .3s; }
+@keyframes rise { from { opacity: 0; transform: translateY(46px); } }
+.space { height: 100%; display: grid; place-items: center; perspective: 1500px; }
+.stairs, .slab { transform-style: preserve-3d; } .stairs { width: 0; height: 0; position: relative; will-change: transform; }
+.slab { --lit: 0; --bad: 0; --off: 0; position: absolute; width: 310px; height: 62px; left: -155px; top: -31px; --face: color-mix(in srgb, color-mix(in srgb, #15505f, #2f9db0 calc(var(--lit) * 100%)), #c04a2a calc(var(--bad) * 100%)); }
+.slab > * { position: absolute; border: 1.5px solid color-mix(in srgb, color-mix(in srgb, #4c98a6, #d9fbff calc(var(--lit) * 100%)), #ffc3ae calc(var(--bad) * 100%)); backface-visibility: hidden; filter: brightness(calc(1 - var(--off))); }
+.slab b { inset: 0; display: grid; place-items: center; font-size: 1.35rem; font-weight: 750; letter-spacing: -.02em; background: var(--face); transform: translateZ(59.6px); }
+.slab .t { width: 310px; height: 118px; left: 0; top: -28px; background: linear-gradient(90deg, color-mix(in srgb, var(--face), #fff 24%), color-mix(in srgb, var(--face), #fff 10%)); transform: rotateX(90deg) translateZ(31px); }
+.slab .r { width: 118px; height: 62px; left: 96px; top: 0; background: color-mix(in srgb, var(--face), #02141b 48%); transform: rotateY(90deg) translateZ(155px); }
+.ball { position: absolute; width: 42px; height: 42px; left: -21px; top: -21px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #ffe9a8 35%, var(--gold) 70%); box-shadow: 0 0 14px 1px rgba(242, 193, 78, .6); } .ball.bad { background: radial-gradient(circle at 35% 30%, #fff, #ffb39a 35%, #ff6a3d 75%); box-shadow: 0 0 14px 1px rgba(255, 106, 61, .7); }
+.hint { position: absolute; bottom: 1.6rem; left: 0; right: 0; text-align: center; color: var(--soft); font-size: 1rem; } .hint::after { content: ""; display: block; width: 2px; height: 2rem; margin: .5rem auto 0; background: linear-gradient(transparent, var(--hue)); animation: drip 2.2s infinite ease-in-out; } @keyframes drip { 0% { transform: scaleY(0); transform-origin: top; } 50% { transform: scaleY(1); transform-origin: top; } 51% { transform-origin: bottom; } 100% { transform: scaleY(0); transform-origin: bottom; } }
+#find .stage { display: grid; place-items: center; perspective: 1700px; } #find .stage > * { grid-area: 1 / 1; }
+.giant { font-size: clamp(3.4rem, 12.5vw, 12rem); line-height: .9; letter-spacing: -.06em; text-align: center; margin: 0; z-index: 2; text-shadow: 0 1rem 4rem var(--deep); }
+.win { width: min(50rem, 51vw); aspect-ratio: 1120 / 740; position: relative; transform-style: preserve-3d; will-change: transform; }
+.face, .back { position: absolute; inset: 0; border-radius: 1.2rem; overflow: hidden; backface-visibility: hidden; } .face { background: #fff; border: 1.5px solid #fff; box-shadow: 0 3rem 7rem -1.5rem #000a, 0 0 7rem -1rem var(--hue); transform: translateZ(9px); }
+.back { transform: rotateY(180deg) translateZ(9px); background: linear-gradient(135deg, #2b8196, #0f4150); border: 2px solid #6cd0dc88; display: grid; place-items: center; } .back svg { width: 30%; fill: none; stroke: var(--cream); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.bar { height: 2.4rem; display: flex; align-items: center; gap: .5rem; padding: 0 1rem; background: #0d303b; color: var(--soft); font-size: .95rem; position: relative; z-index: 2; } .bar::before { content: ""; width: .75rem; height: .75rem; border-radius: 50%; background: var(--coral); box-shadow: 1.15rem 0 var(--gold), 2.3rem 0 var(--green); margin-right: 2.6rem; }
+.shot { position: absolute; inset: 2.4rem 0 0; overflow: hidden; background: #fff; } .shot img { width: 100%; height: auto; display: block; }
+.face::after { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: linear-gradient(105deg, transparent 42%, #ffffff2e 50%, transparent 58%); transform: translateX(calc(var(--shine, 0%) - 50%)); }
+#find .words { width: min(84rem, 100% - 5rem); z-index: 2; pointer-events: none; } #find .say { width: min(24rem, 30vw); } #find .say:nth-child(even) { justify-self: end; } #find .say h3 { font-size: clamp(2rem, 3.3vw, 3.1rem); font-weight: 800; letter-spacing: -.04em; line-height: 1.02; margin-bottom: 1rem; } #find .say p { margin: 0; color: var(--soft); font-size: 1.2rem; }
+.done { align-self: end; width: min(18rem, 50vw); height: 4px; margin-bottom: 2rem; border-radius: 9px; background: #ffffff22; overflow: hidden; } .done::after { content: ""; display: block; height: 100%; background: var(--hue); transform-origin: left; transform: scaleX(var(--done, 0)); }
+@media (max-width: 60rem) {
+  #top .stage .wrap { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0; padding-top: 5.6rem; } #top .words { align-items: start; } .lead { margin-bottom: 1.2rem; } #top .btn { min-height: 3rem; }
+  .space { zoom: .56; } .hint { display: none; } #find .stage { grid-template: 100% / 100%; }
+  .win { width: calc(100vw - 2.6rem); align-self: start; margin-top: 16svh; } #find .words { width: calc(100% - 2.5rem); align-self: end; margin-bottom: 4.5rem; min-height: 34svh; align-items: start; } #find .say, #find .say:nth-child(even) { width: 100%; justify-self: start; } .bar { height: 1.9rem; font-size: .9rem; } .shot { inset: 1.9rem 0 0; } #find .say p { font-size: 1.08rem; }
+}
+/* Without the script every text and capture is on the page, one after the other. */
+html:not(.live) .scene, html:not(.live) .stage { height: auto; position: static; } html:not(.live) .stage { padding-block: 7rem; } html:not(.live) .words { display: block; } html:not(.live) .win, html:not(.live) .space, html:not(.live) .hint, html:not(.live) .done, html:not(.live) .pause, html:not(.live) .rail { display: none; } html:not(.live) #find .stage > * { grid-area: auto; } html:not(.live) #find .say { width: auto; margin-block: 2rem; }
