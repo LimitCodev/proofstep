@@ -27,8 +27,9 @@ runs:
         case "$FILE" in /*|*..*) echo "file: use a path inside the repository." >&2; exit 2;; esac
         [ -f "$FILE" ] || { echo "$FILE is not in this branch." >&2; exit 2; }
         # One spelling for Git: with "jira//rules.json" it would not find the old version.
-        FILE="$(realpath --relative-to=. -- "$FILE")"
-        case "$FILE" in ..*) echo "file: this link leaves the repository." >&2; exit 2;; esac
+        real="$(realpath --relative-to=. -- "$FILE")"; FILE="$(realpath -s --relative-to=. -- "$FILE")"
+        # A pull request could point a link at another file that did not change.
+        [ "$real" = "$FILE" ] || { echo "file: links are not followed. Use the path of the file itself." >&2; exit 2; }
         [ -n "$BASE" ] || { echo "ProofStep needs a pull_request event." >&2; exit 2; }
         git fetch --quiet --depth=1 origin "$BASE"
         before="$RUNNER_TEMP/proofstep-before.json"
