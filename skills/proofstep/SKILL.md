@@ -8,7 +8,7 @@ description: Checks that a rewritten Jira Automation rule (flow) does the same t
 2. Save the original untouched. Work on a copy.
 3. Replace secrets (webhook URLs, tokens, Authorization values) with the same placeholder in both files, for example `SECRET_1`. Use a different placeholder for each secret. ProofStep doesn't hide secrets in text pasted into a chat.
 4. Call `explain_cost` with `rule` before editing.
-5. Edit the copy. Then call `verify_rule` with `original_rule` and `candidate_rule`: one rule each, complete JSON. Read `original_rule` from the untouched file, or with `git show`, every time. Never type it from memory: if you change both texts the same way, the verdict means nothing.
+5. Edit the copy. Then call `verify_rule` with `original_rule` and `candidate_rule`: one rule each, complete JSON. Read `original_rule` from the untouched file, or with `git show`, every time. Never type it from memory: if you change both texts the same way, the verdict means nothing. No ProofStep tools in this session? In a copy of the ProofStep repository, after `npm ci`, run `npm run --silent proofstep -- check before.json after.json --json`. `exit_code` 0 is the same, 1 is changed, 2 is "we can't tell" or a file that is not valid.
 6. Read `verdict`:
    - `proven`: ready for a person to review and import.
    - `refuted`: read `counterexample`, fix the candidate, call `verify_rule` again. Stop after 3 attempts and keep the original.

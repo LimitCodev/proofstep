@@ -1,6 +1,6 @@
 //! exec/holds.rs - does a test hold in this run?
 use super::describe::seen_by;
-use super::hash::{fnv, mix};
+use super::hash::{digest, mix};
 use super::machine::{Machine, World};
 use super::names::NS;
 use super::reader::Reader;
@@ -18,7 +18,7 @@ impl Machine<'_> {
                 Some(v) => lits.contains(&v) != *neg,
                 None => {
                     *neg && *null == Null::UnknownNeq
-                        && self.boolean(mix(fnv(field), 77), || {
+                        && self.boolean(mix(digest(field), 77), || {
                             format!("\"not equal\" matches an empty {}", field.split('/').next().unwrap_or(field))
                         })
                 }
@@ -32,28 +32,28 @@ impl Machine<'_> {
                         self.val(w, *reader, &k, null).is_none()
                     }
                     None => {
-                        let key = mix(fnv(field), mix(self.ver(w, *reader), 90 + *reader as u64));
+                        let key = mix(digest(field), mix(self.ver(w, *reader), 90 + *reader as u64));
                         self.boolean(key, || format!("{field} is empty{SEP}{}", seen_by(*reader)))
                     }
                 };
                 e != *neg
             }
             Test::Atom { reader, text, tpl, label } => {
-                let mut k = mix(fnv(text), self.tver(w, *reader, *tpl));
+                let mut k = mix(digest(text), self.tver(w, *reader, *tpl));
                 if *tpl != Tpl::None {
                     k = mix(k, self.ver(w, *reader))
                 }
                 self.boolean(k, || if w.scope == 1 { label.clone() } else { format!("branch item: {label}") })
             }
             Test::Str { text, lits, neg, tpl } => {
-                let k = mix(fnv(text), self.tver(w, Reader::Smart, *tpl));
+                let k = mix(digest(text), self.tver(w, Reader::Smart, *tpl));
                 let d = self.dom;
                 let all = d.of(&format!("str {text}"));
                 let p = self.or.get(k, all.len() + 1, || text.clone(), |p| all.get(p).map(|s| format!("{s:?}")).unwrap_or(OTHER.into()));
                 all.get(p).is_some_and(|v| lits.contains(v)) != *neg
             }
             Test::Same { a, b, neg, tpl } => {
-                let k = mix(mix(fnv(a), fnv(b)), self.tver(w, Reader::Smart, *tpl));
+                let k = mix(mix(digest(a), digest(b)), self.tver(w, Reader::Smart, *tpl));
                 self.boolean(k, || format!("{a} equals {b}")) != *neg
             }
         }

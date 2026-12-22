@@ -34,7 +34,7 @@ pub use action::action_steps;
 pub use compile::{compile, compile_with, trigger_jql, PRICING_MODEL};
 pub use context::{Base, Ctx, Cx};
 pub use domains::Domains;
-pub use hash::fnv;
+pub use hash::digest;
 pub use machine::Machine;
 pub use oracle::{Choice, Oracle};
 pub use out::{Fact, Out};

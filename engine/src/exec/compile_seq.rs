@@ -2,7 +2,7 @@
 use super::compile_action::compile_action;
 use super::cond::cond_test;
 use super::context::Cx;
-use super::hash::fnv;
+use super::hash::digest;
 use super::jql_test::member_test;
 use super::prog::X;
 use super::residue::{residue_text, via};
@@ -42,7 +42,7 @@ pub(super) fn compile_seq(ns: &[Node], cx: &Cx) -> Res<Vec<X>> {
                         .enumerate()
                         .filter_map(|(i, x)| residue_text(x, cx.base).map(|t| format!("{i}:{t}")))
                         .collect();
-                    X::If(paths, (cx.strict && !odd.is_empty()).then(|| fnv(&odd.join(";"))))
+                    X::If(paths, (cx.strict && !odd.is_empty()).then(|| digest(&odd.join(";"))))
                 }
                 Kind::Branch => {
                     let mut v = n.value().clone();
@@ -70,7 +70,7 @@ pub(super) fn compile_seq(ns: &[Node], cx: &Cx) -> Res<Vec<X>> {
                         Tpl::None | Tpl::Fixed if !by_jql => Tpl::Mutable,
                         t => t,
                     };
-                    X::Branch { key: fnv(&label), tpl, label: nice, member, body: compile_seq(&n.children, cx)? }
+                    X::Branch { key: digest(&label), tpl, label: nice, member, body: compile_seq(&n.children, cx)? }
                 }
                 _ => return Err(Stop::new(Reason::UnsupportedComponent, n.label(), format!("opaque component {}", n.ty()))),
             })

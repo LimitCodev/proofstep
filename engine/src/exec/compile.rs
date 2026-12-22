@@ -2,7 +2,7 @@
 use super::compile_seq::compile_seq;
 use super::cond::cond_test;
 use super::context::{Base, Ctx, Cx};
-use super::hash::fnv;
+use super::hash::digest;
 use super::jql_test::member_test;
 use super::prog::Prog;
 use super::reader::Reader;
@@ -62,7 +62,7 @@ pub fn compile_with(r: &Rule, cx: &Cx) -> Res<Prog> {
     }
     let mut extra = t.extra();
     extra.sort();
-    Ok(Prog { many, gate, unseen, body: compile_seq(&r.components, cx)?, trigger: fnv(&format!("{} {} {extra:?}", t.ty(), canon(&tv))) })
+    Ok(Prog { many, gate, unseen, body: compile_seq(&r.components, cx)?, trigger: digest(&format!("{} {} {extra:?}", t.ty(), canon(&tv))) })
 }
 /// JQL that selects the work items a scheduled rule runs on, one run context per item.
 pub fn trigger_jql(t: &Node) -> Option<String> {

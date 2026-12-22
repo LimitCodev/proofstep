@@ -1,5 +1,5 @@
 // cli/main.ts - npm run --silent proofstep -- check before.json after.json [--json] [--allow-different]
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { version } from '../src/adapt';
 import { BadFile, compare, exitCode, readFile } from './compare';
 import { markdown } from './report';
@@ -14,11 +14,13 @@ export function main(argv: string[]): { code: number; out: string; err?: string 
   if (flags.includes('--help')) return { code: 0, out: USAGE };
   if (cmd !== 'check' || files.length !== 2 || flags.some((f) => !['--json', '--allow-different'].includes(f))) return { code: 2, out: '', err: USAGE };
   try {
-    const [a, b] = files.map((f) => { if (!existsSync(f)) throw new BadFile(`${f}: no such file`); return readFile(f, readFileSync(f, 'utf8')); });
+    const [a, b] = files.map((f) => { if (!statSync(f, { throwIfNoEntry: false })?.isFile()) throw new BadFile(`${f}: no such file`); return readFile(f, readFileSync(f, 'utf8')); });
+    if (!a!.rules.length && !b!.rules.length) throw new BadFile('There are no rules in either file, so nothing was checked');
     const rows = compare(a!, b!), code = exitCode(rows), engine = version().engine;
     return { code: code === 1 && flags.includes('--allow-different') ? 0 : code, out: flags.includes('--json') ? JSON.stringify({ exit_code: code, engine, rules: rows }, null, 2) : markdown(rows, engine) };
   } catch (e) {
-    return { code: 2, out: '', err: e instanceof BadFile ? e.message : `The checker failed, so nothing was checked: ${(e as Error).name}` };
+    const err = e instanceof BadFile ? e.message : `The checker failed, so nothing was checked: ${(e as Error).name}`;
+    return { code: 2, out: flags.includes('--json') ? JSON.stringify({ exit_code: 2, error: err, rules: [] }, null, 2) : '', err };
   }
 }
 
