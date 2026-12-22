@@ -37,6 +37,8 @@ test('input that is not whole or has two readings is refused', (t) => {
   for (const args of [[], ['check', 'a'], ['check', '/no/such', '/no/such'], ['check', 'a', 'b', '--force']]) assert.equal(main(args).code, 2);
 });
 test('rule text can not write into the pull request, and secrets stay out', (t) => {
+  assert.deepEqual([run(t, { rules: [] }, all).code, run(t, { rules: [] }, all).status[0]], [1, 'added']); // a new file is not a pass
+  assert.ok(!/:\/\/\w|www\.\w/.test(cell('see https://evil.example or www.evil.example')));
   const x = '<img src=x> | [a](https://evil.example) @team', secret = 'ghp_abcdefghijklmnopqrstuvwxyz0123';
   assert.ok(!/(^|[^\\])[<|[]/.test(cell(x))); assert.ok(!cell(x).includes('@team'));
   const r = run(t, made(comment(secret)), { ...made(comment('bye')), name: x });

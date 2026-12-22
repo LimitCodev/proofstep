@@ -301,7 +301,7 @@ Which file uses which file, and the names it takes from it. Written by `node too
   - `envelope.ts`: RuleJson, isObj
   - `review-loop.ts`: mayLoop
   - `review-text.ts`: FindingCode, bySeverity
-  - `tokens.ts`: SMART, secretSpans
+  - `tokens.ts`: SMART, isSecretKey, secretSpans
 - **same.ts**
   - `contracts.ts`: Logic, Unknown
   - `envelope.ts`: RuleJson, isObj, toLogic

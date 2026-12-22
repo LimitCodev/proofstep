@@ -22,6 +22,9 @@ test('a secret is found, never shown, and a reference to one is not a secret', (
   const secret = 'hunter2 with, spaces';
   const r = quiet(comment(`password: "${secret}"`)), out = reviewRule({ rule: text(r) }) as ReviewRuleOut;
   assert.equal(out.findings[0]!.code, 'SECRET_IN_TEXT'); assert.ok(!text(out).includes('hunter2') && !text(out).includes('spaces'));
+  const web = (headers: unknown[]) => codes(quiet({ ...hook('1', 'https://a.example/x'), value: { url: 'https://a.example/x', headers } }));
+  assert.ok(web([{ name: 'Authorization', value: 'plain words here' }]).includes('SECRET_IN_TEXT')); assert.ok(web([{ name: 'X-Api-Key', value: 'abcdef' }]).includes('SECRET_IN_TEXT'));
+  assert.deepEqual(web([{ name: 'Authorization', value: '{{t}}' }, { name: 'Content-Type', value: 'text/plain' }]), ['SENDS_DATA_OUT']);
   for (const ok of ['password: {{secret}}', 'token=SECRET_1', 'Authorization: Bearer {{t}}', 'Reset your password.']) assert.deepEqual(codes(quiet(comment(ok))), [], ok);
 });
 test('loops need the same event, status or field, and "Allow rule trigger"', () => {

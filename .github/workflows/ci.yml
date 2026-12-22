@@ -40,7 +40,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./
-        with: { file: fixtures/sample-export.json }
+        with: { file: fixtures/sample-export.json, allow-different: true }   # the samples may change; "we can't tell" still fails
   artifacts:
     # The committed Wasm and asm.js must be exactly what engine/ builds, not only carry the right label.
     runs-on: ubuntu-24.04

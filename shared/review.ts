@@ -3,7 +3,7 @@ import type { Node } from './contracts';
 import { isObj, type RuleJson } from './envelope';
 import { mayLoop } from './review-loop';
 import { bySeverity, type FindingCode } from './review-text';
-import { secretSpans, SMART } from './tokens';
+import { isSecretKey, secretSpans, SMART } from './tokens';
 
 /** Where a risk is. Never carries the text itself: it may be a secret. `id` is "" for the whole rule. */
 export interface Finding { code: FindingCode; id: string; type: string }
@@ -17,9 +17,17 @@ function* strings(v: unknown): Generator<string> {
   else if (Array.isArray(v) || isObj(v)) for (const x of Object.values(v)) yield* strings(x);
 }
 const smart = (v: unknown): string[] => [...strings(v)].flatMap((s) => s.match(SMART) ?? []);
+/** Values that are secret because of their name: a `password` key, or a header called Authorization. A plain `url` is not one. */
+function* named(v: unknown): Generator<string> {
+  if (Array.isArray(v)) for (const x of v) yield* named(x);
+  else if (isObj(v)) for (const [k, x] of Object.entries(v)) {
+    const label = k === 'value' ? String(v.name ?? v.key ?? '') : k;
+    if (typeof x === 'string' && !/url$/i.test(label) && (isSecretKey(label) || /cookie$/i.test(label))) yield x; else yield* named(x);
+  }
+}
+const written = (t: string): boolean => !MARKED.test(t) && t.replace(SMART, '').replace(/^(?:Bearer|Basic)\b\s*/i, '').trim().length > 2;
 /** A token that is only a smart value, such as {{secret}}, is a reference: nothing is written in the rule. */
-const holdsSecret = (v: unknown): boolean => [...strings(v)].some((s) =>
-  secretSpans(s).some(([from, to]) => { const t = s.slice(from, to); return !MARKED.test(t) && t.replace(SMART, '').replace(/^(?:Bearer|Basic)\s*/i, '').trim().length > 2; }));
+const holdsSecret = (v: unknown): boolean => [...named(v)].some(written) || [...strings(v)].some((s) => secretSpans(s).some(([from, to]) => written(s.slice(from, to))));
 
 function* nodes(list: unknown): Generator<Node> {
   for (const n of Array.isArray(list) ? list : []) {

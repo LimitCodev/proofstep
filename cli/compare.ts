@@ -53,12 +53,13 @@ function judge(a: RuleJson, b: RuleJson, x: Good, y: Good): [Status, string] {
 }
 
 export function compare(x: Good, y: Good): Row[] {
+  const safe = (rule: RuleJson, risks: Finding[]) => { const clean = cleaner(rule); return risks.map((f) => ({ ...f, id: clean(f.id, 80), type: clean(f.type, 80) })); };
   return match(x.rules, y.rules).map(([a, b]) => {
     const name = cleaner((b ?? a)!)(nameOf((b ?? a)!) || 'Rule without a name', 120);
     if (!b) return { name, status: 'removed', detail: 'This rule is no longer in the file.', risks: [] };
-    if (!a) return { name, status: 'added', detail: 'New rule. There is nothing to compare it with.', risks: review(b) };
+    if (!a) return { name, status: 'added', detail: 'New rule. There is nothing to compare it with.', risks: safe(b, review(b)) };
     const [status, detail] = judge(a, b, x, y);
-    return { name, status, detail, risks: added(review(a), review(b)) };
+    return { name, status, detail, risks: safe(b, added(review(a), review(b))) };
   });
 }
 /** 0: every rule does the same. 1: something changed. 2: we can't tell. The worst one wins. */

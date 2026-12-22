@@ -24,11 +24,13 @@ runs:
         BASE: ${{ github.event.pull_request.base.sha }}
         ACTION: ${{ github.action_path }}
       run: |
+        case "$FILE" in /*|*..*) echo "file: use a path inside the repository." >&2; exit 2;; esac
+        FILE="${FILE#./}"; [ -f "$FILE" ] || { echo "$FILE is not in this branch." >&2; exit 2; }
         [ -n "$BASE" ] || { echo "ProofStep needs a pull_request event." >&2; exit 2; }
         git fetch --quiet --depth=1 origin "$BASE"
         before="$RUNNER_TEMP/proofstep-before.json"
-        if ! git cat-file -e "$BASE:$FILE" 2>/dev/null; then echo "$FILE is new: nothing to compare." | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
-        git show "$BASE:$FILE" > "$before"
+        # A file that is new here: every rule in it is a new rule, not a pass.
+        if git cat-file -e "$BASE:$FILE" 2>/dev/null; then git show "$BASE:$FILE" > "$before"; else echo '{"rules":[]}' > "$before"; fi
         after="$(realpath -- "$FILE")"
         args=(check "$before" "$after"); [ "$ALLOW" != true ] || args+=(--allow-different)
         cd "$ACTION"

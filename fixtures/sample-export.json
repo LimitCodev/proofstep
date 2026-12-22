@@ -1047,6 +1047,73 @@
       ],
       "labels": [],
       "tags": []
+    },
+    {
+      "id": 9009,
+      "clientKey": "00000000-0000-0000-0000-000000000000",
+      "name": "Answer customer requests with an AI agent",
+      "state": "DISABLED",
+      "description": "Made-up example, built to show the production review. Lumbra Freight is a fictional company.",
+      "authorAccountId": "fictional-account",
+      "actor": {
+        "type": "ACCOUNT_ID",
+        "value": "fictional-automation-actor"
+      },
+      "created": 1764547200000,
+      "updated": 1766361600000,
+      "trigger": {
+        "id": "41000090",
+        "component": "TRIGGER",
+        "parentId": null,
+        "conditionParentId": null,
+        "schemaVersion": 1,
+        "type": "jira.issue.event.trigger:created",
+        "value": {
+          "eventKey": "jira:issue_created",
+          "issueEvent": "issue_created"
+        },
+        "children": [],
+        "conditions": []
+      },
+      "components": [
+        {
+          "id": "41000091",
+          "component": "CONDITION",
+          "parentId": null,
+          "conditionParentId": null,
+          "schemaVersion": 1,
+          "type": "jira.jql.condition",
+          "value": "project = LUM AND issuetype = \"Service Request\"",
+          "children": [],
+          "conditions": []
+        },
+        {
+          "id": "41000092",
+          "component": "ACTION",
+          "parentId": null,
+          "conditionParentId": null,
+          "schemaVersion": 1,
+          "type": "rovo.invoke-agent.action",
+          "value": {
+            "agentNamedId": "fictional-agent",
+            "agentInstruction": "Answer this customer: {{issue.description}}",
+            "invocationMode": "USER",
+            "allowAgentToExecuteActions": true
+          },
+          "children": [],
+          "conditions": []
+        }
+      ],
+      "canOtherRuleTrigger": false,
+      "notifyOnError": "NEVER",
+      "projects": [
+        {
+          "projectId": "10050",
+          "projectTypeKey": "software"
+        }
+      ],
+      "labels": [],
+      "tags": []
     }
   ]
 }

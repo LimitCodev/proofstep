@@ -6,7 +6,7 @@ import type { Row, Status } from './compare';
 const LABEL: Record<Status, string> = { same: 'Same result', different: 'Not the same', unknown: "We can't tell", added: 'New rule', removed: 'Removed', switched: 'Turned on or off' };
 const ORDER: Status[] = ['different', 'unknown', 'removed', 'added', 'switched', 'same'];
 /** Rule text is written by other people: in a table it must not become a link, a mention, HTML or a new column. */
-export const cell = (s: string): string => s.replace(/\s+/g, ' ').replace(/[\\`*_[\]<>|~#!]/g, (c) => `\\${c}`).replace(/@/g, '@\u200b');
+export const cell = (s: string): string => s.replace(/\s+/g, ' ').replace(/[\\`*_[\]<>|~#!]/g, (c) => `\\${c}`).replace(/@|:\/\/|www\./gi, (c) => `${c}\u200b`);
 
 const where = (f: Finding) => (f.type ? ` (${cell(f.type)})` : '');
 export const riskLines = (list: Finding[]): string[] => list.map((f) => `- **${FINDING[f.code].severity}**: ${FINDING[f.code].title}${where(f)}. ${FINDING[f.code].fix}`);
