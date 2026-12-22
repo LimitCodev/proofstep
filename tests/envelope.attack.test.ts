@@ -1,7 +1,7 @@
 // Rule text is untrusted. Each case here once made two different rules look equal, or let a secret through.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pair, Vault, type RuleJson } from '../shared/envelope';
+import { pair, parseExport, Vault, type RuleJson } from '../shared/envelope';
 import { verify } from '../src/adapt';
 
 const rule = (value: object): RuleJson => ({
@@ -26,18 +26,42 @@ test('a placeholder from another session is not taken for ours, and ours still i
   assert.equal(verdict(real, foreign, ours), 'refuted');
 });
 
+test('smart values and ordinary text around a secret stay visible', () => {
+  const v = new Vault(), body = 'Deploy {{issue.key}} to https://host.example/a@b with basic plan; contact a@b.example', m = v.mask({ body });
+  assert.deepEqual(m, { body });
+  assert.match(JSON.stringify(v.mask({ body: 'https://{{user.name}}:hunter@h.example' })), /\{\{user\.name\}\}/);
+});
+
 test('secrets under other key names and shapes are hidden and restored', () => {
   const cases: [object, string][] = [
-    ...['clientSecret', 'client_secret', 'api_key', 'x-api-key', 'refresh_token', 'Authorization', 'privateKey', 'targetUrl', 'dbPassword']
+    ...['clientSecret', 'client_secret', 'api_key', 'x-api-key', 'refresh_token', 'Authorization', 'privateKey', 'targetUrl', 'dbPassword', 'secret_key', 'secretKey', 'signingKey', 'tokenValue']
       .map((k): [object, string] => [{ [k]: 'canary-value' }, 'canary-value']),
     [{ body: 'Authorization: Basic dXNlcjpwYXNz' }, 'dXNlcjpwYXNz'],
     [{ body: 'Authorization: Basic dXNlcjpwYXNzd29yZA==' }, 'dXNlcjpwYXNzd29yZA'],
     [{ body: 'see https://user:hunter@host.example/x' }, 'hunter'],
     [{ body: '{"client_secret": "abc"}' }, 'abc'],
+    ...['GenieKey 1234-abcd', 'ApiKey abcd', 'SSWS abcd', 'Digest username="u", response="abcd"', 'AWS4-HMAC-SHA256 Credential=K/x, Signature=abcd', 'abcd', 'abcd and more']
+      .map((h): [object, string] => [{ body: `Authorization: ${h}` }, 'abcd']),
+    [{ body: 'https://user:p@ssw0rd@host.example/x?mail=a@b.example' }, 'ssw0rd'],
+    [{ body: 'https://{{user.name}}:hunter@host.example' }, 'hunter'],
+    [{ body: 'secret_key=canary, signingKey: canary, "encryption-key": "canary"' }, 'canary'],
   ];
   for (const [value, secret] of cases) {
     const v = new Vault(), m = v.mask(value);
     assert.ok(!JSON.stringify(m).includes(secret), JSON.stringify(value));
     assert.deepEqual(v.unmask(m), value);
   }
+});
+
+test('masking time grows with the text, not with its square', () => {
+  for (const c of ['a', '-', 'token', 'authorization: ', 'https://', '{{', 'eyJa.', 'sk-']) {
+    const start = performance.now();
+    new Vault().mask({ body: c.repeat(400_000 / c.length) });
+    assert.ok(performance.now() - start < 1500, `${JSON.stringify(c)} took ${Math.round(performance.now() - start)} ms`);
+  }
+});
+
+test('a wrapper with two places for a rule is refused', () => {
+  const r = rule({ url: 'u' });
+  for (const root of [{ rules: [r], rule: r }, { rules: [r], ...r }, { rule: r, ...r }]) assert.equal(parseExport(JSON.stringify(root)).ok, false);
 });

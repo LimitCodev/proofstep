@@ -9,7 +9,8 @@ export type Parsed =
   | { ok: false; code: 'NOT_JSON' | 'NOT_AN_AUTOMATION_EXPORT' };
 
 /** Tested on the key without `_`, `-` or spaces. Hiding too much is harmless: the engine only compares these texts. */
-const SECRET_KEY = /(token|secret|passw(or)?d|passphrase|apikey|privatekey|accesskey|authorization|credentials?|url)$/i;
+const SECRET_WORD = String.raw`(?:token|secret|passw(?:or)?d|passphrase|credentials?|(?:api|private|access|secret|signing|encryption|shared|client|auth)[_-]?key)(?:[_-]?(?:value|hash))?`;
+const SECRET_KEY = new RegExp(`(?:${SECRET_WORD}|authorization|url)$`, 'i');
 const isSecretKey = (k: string): boolean => SECRET_KEY.test(k.replace(/[_\-\s]/g, ''));
 const SAFE_HEADER = /^(content-type|accept|accept-language|user-agent)$/i;
 const SMART = /\{\{[^{}]*\}\}/g;
@@ -21,6 +22,8 @@ export function parseExport(text: string): Parsed {
   let root: unknown;
   try { root = JSON.parse(text.replace(/^\uFEFF/, '')); } catch { return { ok: false, code: 'NOT_JSON' }; }
   if (!isObj(root)) return { ok: false, code: 'NOT_AN_AUTOMATION_EXPORT' };
+  // Two rules in one wrapper: we would check one and Jira, or a person, could read the other.
+  if (['rules', 'rule', 'trigger'].filter((k) => k in root).length > 1) return { ok: false, code: 'NOT_AN_AUTOMATION_EXPORT' };
   if (Array.isArray(root.rules)) return { ok: true, root, rules: root.rules as RuleJson[], shape: 'export' }; // entries may be broken: check isRule
   if (isRule(root.rule)) return { ok: true, root, rules: [root.rule], shape: 'api' }; // { rule, connections }
   if (isRule(root)) return { ok: true, root, rules: [root], shape: 'rule' };
@@ -62,10 +65,10 @@ export const quietSite = (rules: RuleJson[]): boolean => rules.length > 0 && rul
 /** Tokens inside free text. The first alternative eats smart values, so they always stay visible. */
 const TOKEN = new RegExp([
   String.raw`(?<keep>\{\{[^{}]*\}\}|~hidden:\d+~)`,
-  String.raw`(?<auth>\bauthorization["']?\s*[:=]\s*["']?(?:(?:Bearer|Basic|Token|Digest)\s+)?)(?!~hidden:)[^\s"'&<>{},;()]+`,
+  String.raw`(?<auth>\bauthorization["']?\s*[:=]\s*["']?)(?!~hidden:)[^\r\n]+`, // the whole line: schemes and quoted parts vary too much to pick from
   String.raw`(?<bearer>\b(?:Bearer|Basic)\s+)(?!~hidden:)(?:(?=\S*\d)[\w.~+/=-]{6,}|[\w.~+/=-]{16,}|[\w+/]{6,}={1,2})`,
-  String.raw`(?<userinfo>\bhttps?:\/\/)(?!~hidden:)[^\s/@"'<>{}]+(?=@)`,
-  String.raw`(?<assign>(?:[\w-]*(?:token|secret|password|passwd|passphrase|(?:api|private|access)[_-]?key)["']?\s*[:=]\s*["']?|\bkey=(?![A-Z][A-Z0-9_]*-\d+(?![\w-]))))(?!~hidden:)[^\s"'&<>{},;()]{3,}`,
+  String.raw`(?<userinfo>\bhttps?:\/\/)(?!~hidden:)(?:\{\{[^{}]*\}\}|[^\s/?#"'<>{}])+(?=@)`,
+  String.raw`(?<assign>(?:${SECRET_WORD}["']?\s*[:=]\s*["']?|\bkey=(?![A-Z][A-Z0-9_]*-\d+(?![\w-]))))(?!~hidden:)[^\s"'&<>{},;()]{3,}`,
   String.raw`\bAT(?:ATT|CTT|STT)[\w=.-]{8,}`,
   String.raw`\b(?:gh[pousr]_|github_pat_|glpat-|xox[abprs]-|sk-)[\w-]{12,}`,
   String.raw`\beyJ[\w-]+\.[\w-]+\.[\w-]*`,
@@ -108,6 +111,11 @@ export class Vault {
   }
   /** A hidden token can be followed by a smart value that was never part of it. */
   #restore(m: string): string { const id = m.slice(0, m.indexOf('~', 1) + 1), t = this.#back.get(id); return t === undefined ? m : t + m.slice(id.length); }
+  /** Hides every secret this vault knows, wherever it appears in a text about the rule. */
+  scrub(s: string): string {
+    const known = [...this.#to].filter(([secret]) => secret.length > 2).sort(([a], [b]) => b.length - a.length);
+    return known.reduce((t, [secret, mark]) => t.replaceAll(secret, mark).replaceAll(JSON.stringify(secret).slice(1, -1), mark), s);
+  }
   get size(): number { return this.#to.size; }
 }
 
