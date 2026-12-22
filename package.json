@@ -10,6 +10,7 @@
     "engine": "node tools/embed-engine.mjs",
     "engine:check": "node tools/embed-engine.mjs --check",
     "engine:verify": "node tools/embed-engine.mjs --verify",
+    "proofstep": "node --import tsx cli/main.ts",
     "build": "npm --prefix static/app run build",
     "types": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tests/tsconfig.json",
     "test": "node --import tsx --test \"tests/**/*.test.ts\"",

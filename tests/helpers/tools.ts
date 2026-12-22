@@ -1,4 +1,4 @@
-// tests/helpers/tools.ts - the three tools called with text, and small rules to call them with.
+// tests/helpers/tools.ts - the tools called with text, and small rules to call them with.
 import { readFileSync } from 'node:fs';
 import type { ExplainCostOut, OptimizeRuleOut, VerifyRuleOut } from '../../shared/tool-contracts';
 import type { RuleJson } from '../../shared/envelope';

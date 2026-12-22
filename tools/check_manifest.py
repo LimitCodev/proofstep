@@ -29,7 +29,7 @@ W(mcp and 'rovo' not in app, 'MCP: app.rovo metadata missing (required from 2027
 W(mcp and any('jira' in s for s in names) and any('confluence' in s for s in names), 'MCP: Jira+Confluence scopes together; known consent bug with external clients')
 W('storage:app' in names and 'report:personal-data' not in names, 'PRIVACY: storage without report:personal-data (OK only if no accountId/personal data is stored)')
 F((app.get('runtime') or {}).get('name') not in ('nodejs22.x', 'nodejs24.x', 'nodejs26.x'), 'RUNTIME: unsupported Node.js runtime')
-if '--proofstep' in sys.argv:  # read-only app: one scope, no storage, no background work, three GET tools
+if '--proofstep' in sys.argv:  # read-only app: one scope, no storage, no background work, four GET tools
     F(names != ['read:jira-work'], f'PROOFSTEP scopes must be exactly read:jira-work, found {names}')
     F(isinstance(sc, dict), 'PROOFSTEP scopes must be a plain list')
     F(p.get('content'), 'PROOFSTEP permissions.content must be absent')
@@ -39,7 +39,7 @@ if '--proofstep' in sys.argv:  # read-only app: one scope, no storage, no backgr
     allowed = {'jira:globalPage', 'jira:adminPage', 'action', 'rovo:mcp', 'rovo:agent', 'function'}
     F(set(m) - allowed, f'PROOFSTEP unexpected modules {sorted(set(m) - allowed)}')
     F([k for k, v in acts.items() if v != 'GET'], 'PROOFSTEP every action must be GET')
-    F(set(acts) != {'verify_rule', 'explain_cost', 'optimize_rule'}, f'PROOFSTEP unexpected actions {sorted(acts)}')
+    F(set(acts) != {'verify_rule', 'explain_cost', 'optimize_rule', 'review_rule'}, f'PROOFSTEP unexpected actions {sorted(acts)}')
 for t in fails: print('FAIL', t)
 for t in warns: print('WARN', t)
 print(f'{len(fails)} fail, {len(warns)} warn'); sys.exit(1 if fails else 0)

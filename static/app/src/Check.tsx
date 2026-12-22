@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Cost, Node } from '../../../shared/contracts';
+import { review } from '../../../shared/review';
 import type { Vault } from '../../../shared/vault';
 import { call, type CallFailed } from './api';
 import { Panel } from './CheckPanel';
@@ -39,11 +40,11 @@ export function Check({ vault, sides, setSides, onBack }: { vault: Vault; sides:
     try {
       const answer = await checkPair(before.rule, after.rule, vault);
       if (!mine()) return;
-      const identical = JSON.stringify(before.rule) === JSON.stringify(after.rule);
-      setState({ k: 'done', answer, identical });
+      const done = { k: 'done', answer, identical: JSON.stringify(before.rule) === JSON.stringify(after.rule), risks: [review(before.rule), review(after.rule)] } satisfies State;
+      setState(done);
       if (answer.proof.verdict === 'unknown') return;
       const [x, y] = await Promise.all(answer.logics.map((logic) => call('explain', { v: 1, logic }).then((e): Cost | null => e.cost, () => null)));
-      if (mine() && x && y) setState({ k: 'done', answer, identical, costs: [cost(x), cost(y)] });
+      if (mine() && x && y) setState({ ...done, costs: [cost(x), cost(y)] });
     } catch (e) { if (mine()) setState({ k: 'failed', code: (e as CallFailed).code ?? 'INTERNAL' }); }
   };
 

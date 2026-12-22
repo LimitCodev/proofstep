@@ -7,3 +7,4 @@ for (const [name, run] of Object.entries(handlers())) resolvers.define(name, run
 
 export const resolver = resolvers.getDefinitions();
 export { explainCost, optimizeRule, verifyRule } from './actions';
+export { reviewRule } from './actions/review-rule';

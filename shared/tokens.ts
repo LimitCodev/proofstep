@@ -17,6 +17,8 @@ const TOKENS = [
   String.raw`(?<lead>\b(?:Bearer|Basic)\s+)~hidden:[\w.~+/=-]*`,
   String.raw`(?<lead>\bhttps?:\/\/)(?:\{\{[^{}]*\}\}|[^\s/?#"'<>{}])+(?=@)`,
   String.raw`(?<lead>(?:${SECRET_WORD}\\*["']?\s*[:=]\s*|\bkey=(?![A-Z][A-Z0-9_]*-\d+(?![\w-])))[\\"']*)(?!~hidden:|\\)[^\s"'&<>{},;()]{2,}`,
+  // A quoted value may hold spaces and signs: everything up to the same quote. The limit keeps it linear.
+  String.raw`(?<lead>${SECRET_WORD}\\*["']?\s*[:=]\s*(?<esc>\\*)(?<quote>["']))(?!~hidden:)[^\r\n]{2,300}?(?=\k<esc>\k<quote>)`,
   String.raw`(?<lead>(?:${SECRET_WORD}\\*["']?\s*[:=]\s*|\bkey=)[\\"']*)~hidden:[^\s"'&<>{},;()]*`,
   String.raw`\bAT(?:ATT|CTT|STT)[\w=.-]{8,}`,
   String.raw`\b(?:gh[pousr]_|github_pat_|glpat-|xox[abprs]-|xapp-|sk-|[rs]k_live_|npm_|AIza|AKIA)[\w-]{12,}`,

@@ -4,5 +4,5 @@
     "strict": true, "allowJs": true, "checkJs": false, "skipLibCheck": true, "esModuleInterop": true,
     "outDir": "out", "types": ["node"]
   },
-  "include": ["src", "shared"]
+  "include": ["src", "shared", "cli"]
 }

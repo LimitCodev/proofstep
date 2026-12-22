@@ -25,7 +25,7 @@ test('Wasm and asm.js give identical bytes on every fixture', () => {
   const inputs = [{ op: 'version' }, { op: 'nope' }, { op: 'analyze', logic: {} },
     ...all.flatMap((r) => [{ op: 'analyze', logic: toLogic(r) }, { op: 'explain', logic: toLogic(r) }, { op: 'analyze', logic: toLogic(r), quietSite: true, budget: 50 }]),
     ...pairs.flatMap((p) => [p.rewrite, p.fixed].map((x) => { const { before, after } = pair(p.original, x); return { op: 'verify', before, after }; }))];
-  assert.equal(inputs.length, 3 + 14 * 3 + 4);
+  assert.equal(inputs.length, 3 + 15 * 3 + 4);
   for (const i of inputs) { const a = run(wasm, i); assert.ok(a.length > 10); assert.ok(a.equals(run(asm, i)), JSON.stringify(i).slice(0, 200)); }
 });
 test('without WebAssembly the engine falls back to asm.js, and a crash gives it fresh memory', (t) => {

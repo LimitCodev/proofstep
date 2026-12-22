@@ -1,0 +1,39 @@
+name: ProofStep
+description: Says if the Jira Automation rules changed in a pull request still do the same thing.
+branding: { icon: check-square, color: blue }
+inputs:
+  file:
+    description: Path of the exported rules in your repository, for example jira/rules.json
+    required: true
+  allow-different:
+    description: Set to "true" to pass when a rule changed. "We can't tell" still fails.
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with: { node-version: 24 }
+    - shell: bash
+      run: npm ci --silent --ignore-scripts
+      working-directory: ${{ github.action_path }}
+    - shell: bash
+      # Values go through the environment: written into the script, a file name could run as code.
+      env:
+        FILE: ${{ inputs.file }}
+        ALLOW: ${{ inputs.allow-different }}
+        BASE: ${{ github.event.pull_request.base.sha }}
+        ACTION: ${{ github.action_path }}
+      run: |
+        case "$FILE" in /*|*..*) echo "file: use a path inside the repository." >&2; exit 2;; esac
+        FILE="${FILE#./}"; [ -f "$FILE" ] || { echo "$FILE is not in this branch." >&2; exit 2; }
+        [ -n "$BASE" ] || { echo "ProofStep needs a pull_request event." >&2; exit 2; }
+        git fetch --quiet --depth=1 origin "$BASE"
+        before="$RUNNER_TEMP/proofstep-before.json"
+        # A file that is new here: every rule in it is a new rule, not a pass.
+        if git cat-file -e "$BASE:$FILE" 2>/dev/null; then git show "$BASE:$FILE" > "$before"; else echo '{"rules":[]}' > "$before"; fi
+        after="$(realpath -- "$FILE")"
+        args=(check "$before" "$after"); [ "$ALLOW" != true ] || args+=(--allow-different)
+        cd "$ACTION"
+        code=0; node --import tsx cli/main.ts "${args[@]}" > "$RUNNER_TEMP/proofstep.md" || code=$?
+        tee -a "$GITHUB_STEP_SUMMARY" < "$RUNNER_TEMP/proofstep.md"
+        exit "$code"

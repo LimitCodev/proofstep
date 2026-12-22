@@ -15,14 +15,17 @@ About one minute to install and two minutes for the main result. You need a Jira
 
 ## See the second use
 
-5. Select **Back**, then **Try it with sample rules**. You should see 8 rules, 7 of them with fewer steps. Open any rule to see it before and after.
+5. Select **Back**, then **Try it with sample rules**. You should see 9 rules, 8 of them with fewer steps. Open any rule to see it before and after.
+
+6. On the same screen, look at **Production review** at the bottom: it groups the risks of the whole file. The first one is a rule that hands the text of a customer to an AI agent that may act.
+7. Go to **Back**, **Check a rewrite**, check any pair and select **Copy review note** to get the answer as text for a change ticket.
 
 Nothing is written to your site, so there is nothing to undo.
 
 ## Use your own rules
 
-6. In Jira, go to **System > Automation flows**, open **More actions (…)** and select **Export flows**.
-7. On ProofStep's start page, drop the file. Pick the rules you want, select **Prepare download**, and download the file.
-8. Back in **Automation flows**, open **More actions (…)** and select **Import flows**. Imported rules arrive turned off. Turn off the original before you turn on the new one.
+8. In Jira, go to **System > Automation flows**, open **More actions (…)** and select **Export flows**.
+9. On ProofStep's start page, drop the file. Pick the rules you want, select **Prepare download**, and download the file.
+10. Back in **Automation flows**, open **More actions (…)** and select **Import flows**. Imported rules arrive turned off. Turn off the original before you turn on the new one.
 
 An export can contain tokens. ProofStep hides URLs, tokens and headers in your browser and stores nothing.

@@ -32,6 +32,15 @@ jobs:
       - run: if [ -f static/app/package.json ]; then npm --prefix static/app ci; fi
       - run: pip install --quiet pyyaml
       - run: scripts/check.sh app
+  action:
+    # The GitHub Action in action.yml, used the way another repository would use it.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./
+        with: { file: fixtures/sample-export.json, allow-different: true }   # the samples may change; "we can't tell" still fails
   artifacts:
     # The committed Wasm and asm.js must be exactly what engine/ builds, not only carry the right label.
     runs-on: ubuntu-24.04

@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { rustUses, scriptUses } from './file-uses.mjs';
 
 const MAP = 'docs/call-map.md';
-const FOLDERS = ['static/app/src', 'src', 'shared', 'engine/src'];
+const FOLDERS = ['static/app/src', 'src', 'shared', 'cli', 'engine/src'];
 const GENERATED = ['src/engine/asm.js', 'src/engine/wasm-bytes.js'];
 /** Circles that wait to be undone. This list may only shrink: an entry that is not needed fails too. */
 const PENDING_CYCLES = [];
