@@ -1,14 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import tempting from '../../../fixtures/tempting-rewrite.json?raw';
 import type { Cost, Node } from '../../../shared/contracts';
-import type { RuleJson } from '../../../shared/envelope';
 import type { Vault } from '../../../shared/vault';
 import { call, type CallFailed } from './api';
 import { Panel } from './CheckPanel';
 import { Failed, Verdict, type State } from './CheckVerdict';
 import { check as T } from './copy/check';
 import { VERDICT } from './copy/proof';
-import { edits, fixTempting } from './edits';
+import { edits, fixTempting, readTempting } from './edits';
 import { checkPair } from './flow';
 import { pretty } from './read';
 import { emptySide, load, pickRule, useRule, type Sides } from './sides';
@@ -50,7 +48,7 @@ export function Check({ vault, sides, setSides, onBack }: { vault: Vault; sides:
   };
 
   const loadExample = (which: 'rewrite' | 'fixed') => {
-    const f = JSON.parse(tempting) as Record<'original' | 'rewrite', RuleJson>;
+    const f = readTempting();
     setExample(true);
     change({ before: { ...emptySide, text: pretty(f.original) }, after: { ...emptySide, text: pretty(which === 'fixed' ? fixTempting(f.original) : f.rewrite) } });
   };

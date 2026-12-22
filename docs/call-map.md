@@ -14,16 +14,14 @@ Which file uses which file, and the names it takes from it. Written by `node too
   - `read.ts`: File_, readText
   - `sides.ts`: Sides, emptySide
 - **Check.tsx**
-  - `fixtures/tempting-rewrite.json`: (default)
   - `shared/contracts.ts`: Cost, Node
-  - `shared/envelope.ts`: RuleJson
   - `shared/vault.ts`: Vault
   - `CheckPanel.tsx`: Panel
   - `CheckVerdict.tsx`: Failed, State, Verdict
   - `api.ts`: CallFailed, call
   - `copy/check.ts`: check
   - `copy/proof.ts`: VERDICT
-  - `edits.ts`: edits, fixTempting
+  - `edits.ts`: edits, fixTempting, readTempting
   - `flow.ts`: checkPair
   - `read.ts`: pretty
   - `sides.ts`: Sides, emptySide, load, pickRule, useRule
@@ -106,6 +104,7 @@ Which file uses which file, and the names it takes from it. Written by `node too
   - `copy/count.ts`: n
 - **dev/adapter.ts** uses no other file
 - **edits.ts**
+  - `fixtures/tempting-rewrite.json`: (default)
   - `shared/contracts.ts`: Node
   - `shared/envelope.ts`: RuleJson
 - **final.ts**
