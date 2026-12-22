@@ -106,7 +106,7 @@ export const results = {
   filter: 'Filter by name', show: 'Show', showing: { all: 'All', optimized: 'Fewer steps', kept: 'Kept', not_analyzed: 'Not analyzed' },
   table: 'Rules in this file, largest saving first', include: 'Include', rule: 'Rule', steps: 'Steps per run', result: 'Result',
   includeRule: (name: string) => `Include ${name}`, notChecked: 'Not checked', none: 'No rule matches this filter.', change: (a: string, b: string) => `${a} → ${b}`,
-  selected: (x: number) => `${rules(x)} selected`, prepare: 'Prepare download',
+  selected: (x: number) => `${rules(x)} selected`, prepare: 'Prepare download', jump: 'Go to download',
   preparing: (d: number, t: number) => `Checking the final file… ${n(d)} of ${n(t)}`,
   ready: (x: number) => (x === 1 ? 'The rule in the final file is proven.' : `All ${rules(x)} in the final file are proven.`),
   leftOut: (x: number) => (x === 1 ? 'One rule changed while we built the file, so we left it out.' : `${rules(x)} changed while we built the file, so we left them out.`),
