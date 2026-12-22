@@ -33,7 +33,7 @@ export function difference(before: Logic, after: Logic, quietSite: boolean, seed
     for (const reading of readings([before, after], quietSite, hash(seed, i))) {
       const a = run(before, world, reading), b = run(after, world, reading);
       if (!ok(a) || !ok(b)) continue;
-      if ((a.moved || b.moved) && assumed.includes('branch-items-stable')) { if (count) count['runs set aside: a branch item moved'] = (count['runs set aside: a branch item moved'] ?? 0) + 1; continue; }
+      if ([...a.broke, ...b.broke].some((x) => assumed.includes(x))) { if (count) count['runs set aside, printed assumption broken'] = (count['runs set aside, printed assumption broken'] ?? 0) + 1; continue; }
       ran = true; if (count) { count['runs compared'] = (count['runs compared'] ?? 0) + 1; if (a.effects.length) count['runs compared, with effects'] = (count['runs compared, with effects'] ?? 0) + 1; }
       each?.(world, reading, a, b);
       if (!same(a, b)) return { world, reading, a, b };

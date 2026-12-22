@@ -1,6 +1,6 @@
 // evidence/interpreter.ts - runs ONE rule on ONE concrete world and lists what happens.
 // Written from the documented behaviour of Jira Automation, without looking at the Rust engine: it exists to contradict it.
-import type { Json, Logic, Node } from '../shared/contracts';
+import type { AssumptionId, Json, Logic, Node } from '../shared/contracts';
 
 /** How Jira behaves where its documentation is silent. A proof must hold for every combination. */
 export interface Reading {
@@ -28,8 +28,8 @@ export interface World {
 }
 export interface Effect { item: string; what: string; detail: string }
 /** `log`: each line starts with the number of effects before it. `items`: one list per branch.
- *  `moved`: some item no longer matched the JQL of its branch when its turn came, which a proof may assume away. */
-export interface Outcome { effects: Effect[]; log: string[]; moved: boolean; steps: { base: number; items: number[][]; blockwise: number } }
+ *  `broke`: assumptions that failed in this run: an earlier item changed whether a later one matches the JQL that selects them. */
+export interface Outcome { effects: Effect[]; log: string[]; broke: AssumptionId[]; steps: { base: number; items: number[][]; blockwise: number } }
 export type Result = Outcome | { unsupported: string };
 
 export class Unsupported extends Error {}
@@ -121,7 +121,7 @@ export function run(rule: Logic, world: World, reading: Reading): Result {
 class Run {
   private effects: Effect[] = []; private log: string[] = [];
   private past = 1; private beforeLast = 1;      // hash of everything done so far, with and without the last effect
-  private base = 0; private perItem: number[][] = []; private block = 0; private acted = false; private moved = false;
+  private base = 0; private perItem: number[][] = []; private block = 0; private acted = false; private broke: AssumptionId[] = [];
   private later: (() => void)[] = [];
   private store = new Map<Item, Fields>();       // what Jira really holds now
   constructor(private w: World, private r: Reading) {}
@@ -131,20 +131,22 @@ class Run {
   go(rule: Logic): Outcome {
     if (rule.trigger.component !== 'TRIGGER') no('no trigger');
     const scheduled = rule.trigger.type === 'jira.jql.scheduled', cfg = (rule.trigger.value ?? {}) as Record<string, Json>;
-    let start = [this.w.trigger];
+    let start = [this.w.trigger], among = start, query: Jql | undefined;
     if (scheduled && cfg.executionMode === 'jql') {
       if (cfg.onlyUpdatedIssues || cfg.processIssuesInBulk) no('scheduled trigger option');
       if (JSON.stringify(rule.components).includes('jira.condition.container.block')) no('if/else is evaluated on the whole set after a scheduled search');
-      start = this.w.items.filter((i) => this.search(this.flow(i), i, String(cfg.jql ?? '')));
+      query = this.query(this.flow(this.w.trigger), String(cfg.jql ?? ''));
+      among = this.w.items; start = among.filter((i) => this.holds(query!, this.r.jql === 'lags' ? i.index : i.fields, i));
     }
     this.base = this.block = 1;
-    for (const item of start) {
-      const f = this.flow(item);
+    for (const item of among) {
+      const f = this.flow(item); this.still(query, f, start.includes(item), 'trigger-sees-same-data');
+      if (!start.includes(item)) continue;
       if (!this.stops(() => { for (const c of rule.trigger.conditions ?? []) if (!this.test(c, f)) throw new StopFlow(); })) this.stops(() => this.all(rule.components, f, false));
     }
     for (let next = this.later.shift(); next; next = this.later.shift()) next();
     const free = !this.acted;                    // a run that performs no action is not billed
-    return { effects: this.effects, log: this.log, moved: this.moved, steps: { base: free ? 0 : this.base, items: free ? [] : this.perItem, blockwise: free ? 0 : this.block } };
+    return { effects: this.effects, log: this.log, broke: this.broke, steps: { base: free ? 0 : this.base, items: free ? [] : this.perItem, blockwise: free ? 0 : this.block } };
   }
   private flow(item: Item, vars = new Map<string, string>(), steps: number[] | null = null): Flow { return { item, seen: { ...this.now(item) }, vars: new Map(vars), steps }; }
   private stops(f: () => void): boolean { try { f(); return false; } catch (e) { if (e instanceof StopFlow) return true; throw e; } }
@@ -180,15 +182,20 @@ class Run {
     if (v.onlyUpdatedIssues || v.processIssuesInBulk) no('branch option');
     this.bill(f);
     const kind = String(v.relatedType);
-    let items: Item[], query: Jql | undefined;
-    if (kind === 'jql') { query = this.query(f, String(v.jql ?? '')); items = [...(this.r.branchHasTrigger ? [this.w.trigger] : []), ...this.w.items].filter((i) => this.matches(query!, f, i)); }
+    let items: Item[], among: Item[] | undefined, query: Jql | undefined;
+    if (kind === 'jql') { query = this.query(f, String(v.jql ?? '')); among = [...(this.r.branchHasTrigger ? [this.w.trigger] : []), ...this.w.items]; items = among.filter((i) => this.matches(query!, f, i)); }
     else if (kind === 'current') items = [f.item];
     else if (['parent', 'epic', 'subtasks', 'linked', 'children'].includes(kind)) {
       items = this.w.items.filter((i) => this.chance(0.5, kind, canon(v.linkTypes), i.key)).slice(0, kind === 'parent' || kind === 'epic' ? 1 : 9);
     } else return no(`branch over ${kind}`);
     const vars = new Map(f.vars);
     const bill: number[] = []; this.perItem.push(bill);
-    const body = () => { for (const i of items) { const steps = [0], own = this.flow(i, vars, steps); if (query) this.moved ||= !this.holds(query, this.r.jql === 'lags' ? i.index : own.seen, i); this.stops(() => this.all(n.children ?? [], own, false)); bill.push(steps[0]); } };
+    const body = () => {
+      for (const i of among ?? items) {
+        const steps = [0], own = this.flow(i, vars, steps); this.still(query, own, items.includes(i), 'branch-items-stable');
+        if (items.includes(i)) { this.stops(() => this.all(n.children ?? [], own, false)); bill.push(steps[0]); }
+      }
+    };
     if (this.r.branch === 'inline') body(); else this.later.push(body);
   }
 
@@ -221,6 +228,8 @@ class Run {
     const text = this.render(template, f, null);
     try { return parseJql(text); } catch (e) { if (e instanceof SyntaxError) { if (template === text) no(e.message); throw new StopFlow(); } throw e; }
   }
+  /** When the turn of an item comes: does the search still say the same about it? */
+  private still(q: Jql | undefined, f: Flow, selected: boolean, id: AssumptionId): void { if (q && this.holds(q, this.r.jql === 'lags' ? f.item.index : f.seen, f.item) !== selected) this.broke.push(id); }
   private matches(q: Jql, f: Flow, item: Item): boolean {
     return this.holds(q, this.r.jql === 'lags' ? item.index : this.r.jql === 'after-refetch' && item === f.item ? f.seen : this.now(item), item);
   }
