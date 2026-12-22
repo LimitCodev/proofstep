@@ -1,0 +1,12 @@
+node_modules/
+dist/
+out/
+target/
+coverage/
+*.log
+.env*
+.DS_Store
+.claude/
+# Real exports can carry secrets: only the fictional ones in fixtures/ are tracked.
+*export*.json
+!fixtures/**
