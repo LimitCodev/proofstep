@@ -27,7 +27,8 @@ export interface World {
   forced?: Record<string, boolean>;              // truth of conditions this interpreter cannot read, by jqlText()
 }
 export interface Effect { item: string; what: string; detail: string }
-export interface Outcome { effects: Effect[]; log: string[]; steps: { base: number; items: number[][]; blockwise: number } }   // items: one list per branch
+/** `log`: each line starts with the number of effects before it. `items`: one list per branch. */
+export interface Outcome { effects: Effect[]; log: string[]; steps: { base: number; items: number[][]; blockwise: number } }
 export type Result = Outcome | { unsupported: string };
 
 export class Unsupported extends Error {}
@@ -277,7 +278,7 @@ class Run {
   private action(n: Node, f: Flow): void {
     const v = n.value as Record<string, Json>, free = FREE.includes(n.type) || n.type.startsWith('rovo.');
     if (n.type === 'jira.issue.refresh.issue') { f.seen = { ...this.now(f.item) }; return; }
-    if (n.type === 'codebarrel.action.log') { this.log.push(`${f.item.key} ${canon(this.deep(n.value, f, n))}`); return; }
+    if (n.type === 'codebarrel.action.log') { this.log.push(`${this.effects.length} ${f.item.key} ${canon(this.deep(n.value, f, n))}`); return; }
     if (n.type === 'jira.create.variable') {
       const name = (v?.name as { value?: string } | null)?.value, query = (v?.query as { value?: string } | null)?.value;
       if (!name || query === undefined || v.lazy) no('variable options');

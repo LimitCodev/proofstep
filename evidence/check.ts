@@ -20,7 +20,8 @@ export function readings(rules: Logic[], quietSite: boolean, seed: number): Read
   return out;
 }
 const ok = (r: Result): r is Outcome => !('unsupported' in r);
-const same = (a: Outcome, b: Outcome) => canon(a.effects) === canon(b.effects);
+const done = (x: Outcome) => canon([x.effects, x.log]);
+const same = (a: Outcome, b: Outcome) => done(a) === done(b);
 const start = (x: Logic) => canon({ ...x.trigger, conditions: null });
 
 /** The first world and reading where the two rules do different things. */
@@ -82,9 +83,12 @@ export function replay(before: Logic, after: Logic, w: Witness, quietSite: boole
 
 // ---------- costs ----------
 const total = (x: Outcome) => x.steps.base + x.steps.items.flat().reduce((p, q) => p + q, 0);
+/** `perItem` describes one path, so the lower bound holds only when the items of a branch all take the same one. */
+const alike = (x: Outcome) => x.steps.items.every((l) => new Set(l).size < 2);
 const within = (c: Cost, x: Outcome): boolean => {
   const n = x.steps.items.map((l) => l.length);     // with two branches, `perItem` adds one item of each
-  return total(x) === 0 ? c.free : total(x) >= c.cheapest.base + c.cheapest.perItem * (n.length ? Math.min(...n) : 0) && total(x) <= c.dearest.base + c.dearest.perItem * Math.max(0, ...n);
+  if (total(x) === 0) return c.free;
+  return (!alike(x) || total(x) >= c.cheapest.base + c.cheapest.perItem * (n.length ? Math.min(...n) : 0)) && total(x) <= c.dearest.base + c.dearest.perItem * Math.max(0, ...n);
 };
 
 // ---------- a smaller repro ----------
@@ -120,7 +124,7 @@ export function checkPair(seed: number, worlds: number, out: Report): void {
   // The documentation does not say how a scheduled search is billed per item, so those runs are left out of the cost check.
   const costs = [explain(before, o).cost, explain(after, o).cost], scheduled = [before, after].some((x) => x.trigger.type === 'jira.jql.scheduled');
   const bill = (w: World, reading: Reading, a: Outcome, b: Outcome) => { if (!scheduled) (v.verdict === 'proven' ? [a, b] : [a]).forEach((x, i) => {
-    const c = costs[i]; if (!c) return; add('billed runs checked');
+    const c = costs[i]; if (!c) return; add('billed runs checked'); if (!alike(x)) add('billed runs checked, upper bound only');
     if (!within(c, x)) problem('WRONG COST', `interpreter ${JSON.stringify(x.steps)}, engine ${JSON.stringify([c.cheapest, c.dearest, c.free])}`, { before: i ? after : before, after: undefined, world: w, reading });
   }); };
   if (v.verdict === 'proven') {
@@ -129,7 +133,7 @@ export function checkPair(seed: number, worlds: number, out: Report): void {
     // A scheduled search is executed, so only other triggers need comparing, and only when the rule does something.
     if (acts && !scheduled && start(before) !== start(after)) problem('FALSE PROVEN', 'different triggers');
     if (d === 'unsupported') add('proven, not executable here');
-    else { add('proven, executed'); if (d) problem('FALSE PROVEN', `${edits.join(', ')}\n  before: ${canon(d.a.effects)}\n  after:  ${canon(d.b.effects)}`, { world: d.world, reading: d.reading }); }
+    else { add('proven, executed'); if (d) problem('FALSE PROVEN', `${edits.join(', ')}\n  before: ${done(d.a)}\n  after:  ${done(d.b)}`, { world: d.world, reading: d.reading }); }
   } else {
     difference(before, before, quietSite, seed, Math.min(4, worlds), undefined, bill);
     if (v.verdict === 'refuted') { const k = replay(before, after, v.witness, quietSite, seed); add(`refuted: ${k}`); if (k === 'not confirmed') out.unconfirmed.push(seed); }
@@ -143,5 +147,5 @@ export function checkPair(seed: number, worlds: number, out: Report): void {
     if (total(b) > total(a) || b.steps.blockwise > a.steps.blockwise) problem('DEARER REWRITE', `${ruleIds}: ${JSON.stringify(a.steps)} became ${JSON.stringify(b.steps)}`, { after: best.logic, world, reading });
   };
   const d = difference(before, best.logic, quietSite, hash(seed, 'best'), Math.ceil(worlds / 2), n, cheaper);
-  if (d && d !== 'unsupported') problem('UNSOUND REWRITE', `${ruleIds}\n  before: ${canon(d.a.effects)}\n  after:  ${canon(d.b.effects)}`, { after: best.logic, world: d.world, reading: d.reading });
+  if (d && d !== 'unsupported') problem('UNSOUND REWRITE', `${ruleIds}\n  before: ${done(d.a)}\n  after:  ${done(d.b)}`, { after: best.logic, world: d.world, reading: d.reading });
 }
