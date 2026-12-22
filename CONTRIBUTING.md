@@ -1,0 +1,33 @@
+# Working on ProofStep
+
+## The rule that matters
+Saying **Same result** about two rules that differ is the worst bug this project can have. When in doubt the answer is `unknown`.
+
+## Setup
+Node `^22.23.4`, `^24.22.1` or `>=26.12.1`. Rust is only needed to change `engine/`; the compiled engine is committed.
+
+```bash
+npm ci && npm --prefix static/app ci
+scripts/check.sh          # everything CI runs
+scripts/check.sh engine   # only Rust
+scripts/check.sh app      # only TypeScript
+```
+
+After changing any file in `engine/src`, run `npm run engine` and commit the generated files with it.
+
+## Layout
+| Folder | What it holds |
+|---|---|
+| `engine/` | Rust checker, cost model and rewrites |
+| `shared/` | Contracts, export reader and secret masking. No dependencies |
+| `src/` | Forge functions: resolvers and Rovo/MCP actions |
+| `static/app/` | Interface: React, Tailwind, Vite |
+| `fixtures/` | Fictional rules. Never commit a real export |
+| `tools/`, `scripts/` | Build steps and checks |
+
+## Changes
+- One topic per branch and pull request, small commits, `type: what changed` in English. CI must be green.
+- Every bug fix brings the test that fails without it. Break the code once on purpose and watch the test fail.
+- No new dependency, scope, module or outside connection without discussing it first.
+- Numbers in the docs link to the file or command that produces them. What nobody checked is written as not verified.
+- Never log rule contents, and never commit tokens, emails or real exports.
