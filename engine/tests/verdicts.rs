@@ -132,6 +132,7 @@ fn a_value_named_in_another_way_is_unknown() {
     // the same edit twice, one of them renamed
     let twice = |ns, v| created(vec![edit(&[("priority", "NAME", "High")], true), comment("x"), edit(&[("priority", ns, v)], true)]);
     assert_eq!(reason(&twice("NAME", "High"), &twice("ID", "1")), Reason::UnsupportedValue);
+    assert_eq!(reason(&twice("ID", "1"), &twice("NAME", "High")), Reason::UnsupportedValue);
     // conditions on fields that may hold several values are compared as text
     let when = |ns: &str, v: &str| created(vec![field("components", "EQUALS", ns, v), comment("x")]);
     assert_eq!(reason(&when("NAME", "API"), &when("ID", "10000")), Reason::UnsupportedValue);

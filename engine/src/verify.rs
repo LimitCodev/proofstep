@@ -551,11 +551,14 @@ pub fn verify_within(a: &Value, b: &Value, ctx: Ctx, budget: u64) -> Verdict {
         );
     }
     // 4. a counterexample must not depend on two names being different things
-    if let (Verdict::Refuted { .. }, Some(same_names)) = (&lax, renamed_like(a, b)) {
-        return match verify_within(a, &same_names, ctx, fuel.saturating_sub(leaves())) {
-            Verdict::Proven { .. } => unknown(Reason::UnsupportedValue, "", CLASH),
-            v => v,
-        };
+    if let Verdict::Refuted { .. } = lax {
+        let renamed = renamed_like(a, b).map(|b| (a.clone(), b)).or_else(|| Some((renamed_like(b, a)?, b.clone())));
+        if let Some((a, b)) = renamed {
+            return match verify_within(&a, &b, ctx, fuel.saturating_sub(leaves())) {
+                Verdict::Proven { .. } => unknown(Reason::UnsupportedValue, "", CLASH),
+                v => v,
+            };
+        }
     }
     lax
 }
