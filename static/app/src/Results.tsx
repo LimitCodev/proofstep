@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { Outcome, RuleResult } from '../../../shared/contracts';
+import type { RuleResult } from '../../../shared/contracts';
 import type { Vault } from '../../../shared/envelope';
 import type { File_ } from './App';
 import type { CallFailed } from './api';
@@ -8,10 +8,9 @@ import { OUTCOME, results as T } from './copy/results';
 import { rule as R } from './copy/rule';
 import { analyzeAll, buildFinal, type FinalFile } from './flow';
 import { Rule } from './Rule';
-import { Button, Notice, StatusMark, Technical, Title, type Status } from './ui';
+import { Button, Notice, OUTCOME_MARK, StatusMark, Technical, Title } from './ui/basics';
 import { cost } from './words/summary';
 
-export const OUTCOME_MARK: Record<Outcome, Status> = { optimized: 'verified', kept: 'review', already_minimal: 'neutral', not_analyzed: 'unknown' };
 const PAGE = 200, LONG = 20; // with more rules than LONG, the download is off the screen
 type Show = keyof typeof T.showing;
 type Prep = { k: 'idle' } | { k: 'working'; done: number; total: number } | { k: 'failed'; code: string } | { k: 'ready'; file: FinalFile };

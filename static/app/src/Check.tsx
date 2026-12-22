@@ -8,7 +8,9 @@ import { FILE_ERROR } from './copy/files';
 import { VERDICT } from './copy/proof';
 import { checkPair, type Checked } from './flow';
 import { pretty, readFile, readText, sameName, type FileError, type Read, type Source } from './read';
-import { Assumptions, Button, Counterexample, FileButton, Notice, StatusMark, Steps, Technical, Title, useSteps, type Status } from './ui';
+import { Button, FileButton, Notice, StatusMark, Technical, Title, type Status } from './ui/basics';
+import { Assumptions, Counterexample } from './ui/proof';
+import { Steps, useSteps } from './ui/steps';
 import { steps } from './words/steps';
 import { cost, why } from './words/summary';
 

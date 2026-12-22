@@ -13,7 +13,7 @@ const GENERATED = ['src/engine/asm.js', 'src/engine/wasm-bytes.js'];
 /** Circles that wait to be undone. This list may only shrink: an entry that is not needed fails too. */
 const PENDING_CYCLES = [
   'engine/src/exec.rs, engine/src/rewrite.rs, engine/src/verify.rs',
-  'static/app/src/App.tsx, static/app/src/Results.tsx, static/app/src/Rule.tsx',
+  'static/app/src/App.tsx, static/app/src/Results.tsx',
 ];
 
 const folderOf = (file) => FOLDERS.find((d) => file.startsWith(`${d}/`));

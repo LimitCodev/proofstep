@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { FILE_ERROR } from './copy/files';
 import { start as T } from './copy/start';
 import { readFile, type FileError, type Source } from './read';
-import { Button, FileButton, Notice, Title } from './ui';
+import { Button, FileButton, Notice, Title } from './ui/basics';
 
 export function Start({ focus, onCheck, onSamples, onFile }: { focus: boolean; onCheck: () => void; onSamples: () => void; onFile: (name: string, s: Source) => void }) {
   const [error, setError] = useState<FileError | null>(null);
