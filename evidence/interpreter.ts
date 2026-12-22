@@ -317,6 +317,7 @@ class Run {
         set[fieldId(this.w, o.field.value) ?? no(`field ${o.field.value}`)] = this.values(o.field.value, o.value, f, n);
       }
       const silent = n.type === 'jira.issue.edit' && v.sendNotifications === false && !v.advancedFields;
+      for (const id of NEVER_EMPTY) if (set[id]?.length === 0) delete set[id];      // Jira refuses to empty these
       Object.assign(store, set);
       this.effect(f, `${n.type}${extra}`, canon({ set, advanced: this.deep(v.advancedFields, f, n), notify: v.sendNotifications ?? null, match: this.deep(v.transitionMatch, f, n) }), silent ? set : null);
       if (v.advancedFields) this.scramble(f.item, 1);
