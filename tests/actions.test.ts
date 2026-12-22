@@ -154,9 +154,11 @@ test('a long hostile text does not hold the function', () => {
   assert.ok(performance.now() - start < 3000, `${performance.now() - start} ms`);
 });
 
-test('curly quotes from a chat box: same answer, and quotes that belong to a text stay', () => {
+test('curly quotes from a chat box: a difference is told, nothing is proven, and quotes that belong to a text stay', () => {
   const curly = (x: unknown) => { let open = false; return text(x).replace(/"/g, () => ((open = !open) ? '\u201c' : '\u201d')); };
   assert.equal(verify(curly(tempting.original), curly(tempting.rewrite)).verdict, 'refuted');
-  assert.equal(verify(curly(tempting.original), curly(tempting.fixed)).verdict, 'proven');
+  const same = verify(curly(tempting.original), curly(tempting.fixed));
+  assert.equal(same.verdict, 'unknown'); assert.equal(same.certificate, undefined); assert.equal(optimize(curly(escalate)).changed, false);
+  assert.notEqual(verify(curly(made(comment('hi'))), curly(made(comment('hi\u201d,\u201cid\u201d:\u201cx')))).verdict, 'proven');
   assert.notEqual(verify(text(made(comment('a \u201cb\u201d'))), text(made(comment('a "b"')))).verdict, 'proven');
 });
