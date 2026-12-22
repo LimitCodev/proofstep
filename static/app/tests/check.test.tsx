@@ -52,6 +52,22 @@ describe('Check a rewrite', () => {
     expect(answer()).toBeNull();
   });
 
+  it('keeps the keyboard focus on Check, and asks once however often it is pressed', async () => {
+    let release = () => {};
+    const { user } = await open('Check a rewrite', 'Load a tempting example');
+    invoke.mockImplementationOnce(async (n, p) => { await new Promise<void>((y) => { release = y; }); return real(n, p); });
+    const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Check' });
+    await user.click(button);
+    await waitFor(() => expect(calls('verifyBatch')).toHaveLength(1));
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    expect(button.disabled).toBe(false); // a browser takes the focus away from a disabled button
+    await user.keyboard('{Enter}');
+    release();
+    await headline('Not the same');
+    expect(calls('verifyBatch')).toHaveLength(1);
+    expect(document.activeElement).toBe(button);
+  });
+
   it('does not call the server when the rules run in different places', async () => {
     const { user } = await open('Check a rewrite');
     const { original } = tempting();

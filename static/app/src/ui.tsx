@@ -30,7 +30,7 @@ const BUTTON = {
   link: 'text-link hover:underline underline-offset-2',
 };
 export function Button({ kind = 'plain', className = '', ...rest }: { kind?: keyof typeof BUTTON } & ButtonHTMLAttributes<HTMLButtonElement>) {
-  return <button type="button" className={`cursor-pointer rounded-sm text-left disabled:cursor-default disabled:opacity-60 ${BUTTON[kind]} ${className}`} {...rest} />;
+  return <button type="button" className={`cursor-pointer rounded-sm text-left disabled:cursor-default disabled:opacity-60 aria-disabled:cursor-default aria-disabled:opacity-60 ${BUTTON[kind]} ${className}`} {...rest} />;
 }
 
 /** Screen title. Takes the focus when the screen changes, so a screen reader starts at the top. */

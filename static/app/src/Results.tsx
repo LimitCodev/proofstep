@@ -61,6 +61,7 @@ export function Results({ file, vault, onBack, onCheck }: { file: File_; vault: 
   const pick = (ref: number, on: boolean) => { building.current?.abort(); setPrep({ k: 'idle' }); setPicks((p) => ({ ...p, [ref]: on })); };
 
   const prepare = async () => {
+    if (prep.k === 'working') return; // not `disabled`, so that the keyboard focus stays on the button
     const c = new AbortController();
     building.current?.abort(); building.current = c;
     setPrep({ k: 'working', done: 0, total: include.length });
@@ -191,7 +192,7 @@ export function Results({ file, vault, onBack, onCheck }: { file: File_; vault: 
       {phase !== 'running' && optimized.length > 0 && (
         <section className="grid justify-items-start gap-4" aria-label={T.prepare}>
           <div className="flex flex-wrap items-center gap-4">
-            {prep.k !== 'ready' && <Button kind="primary" disabled={!include.length || prep.k === 'working'} onClick={prepare}>{T.prepare}</Button>}
+            {prep.k !== 'ready' && <Button kind="primary" disabled={!include.length} aria-disabled={prep.k === 'working'} onClick={prepare}>{T.prepare}</Button>}
             {prep.k === 'working' ? <p className="flex items-center gap-2 tabular-nums"><StatusMark s="running" />{T.preparing(prep.done, prep.total)}</p>
               : prep.k !== 'ready' && <p className="text-subtle">{T.selected(include.length)}</p>}
           </div>
