@@ -33,4 +33,5 @@ Use [private vulnerability reporting](https://github.com/LimitCodev/proofstep/se
 - **Secrets in plain sentences.** Tokens with a known shape are hidden. A password written in the middle of a sentence is not recognized and is sent to the function.
 - **Rovo and MCP clients.** Rule text pasted there is processed by that product first, without masking. A model can also misquote the answer: trust the verdict in the tool output.
 - **Prompt injection.** Text inside a rule can try to influence an AI agent. It cannot change a verdict computed by the engine, and the tools cannot change Jira.
+- **Very long decimals.** Numbers with more digits than JavaScript keeps are rounded when the file is read. Large whole numbers are caught and answered with "We can't tell"; decimals of 17 digits or more are not.
 - No independent security review has been done.
