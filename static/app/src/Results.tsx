@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Vault } from '../../../shared/envelope';
+import type { Vault } from '../../../shared/vault';
 import { check } from './copy/check';
 import { results as T } from './copy/results';
 import { Download } from './Download';

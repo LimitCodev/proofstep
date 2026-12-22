@@ -1,7 +1,10 @@
 // Changes ProofStep makes to a rule, for the examples and for "Break it for me".
+import tempting from '../../../fixtures/tempting-rewrite.json?raw';
 import type { Node } from '../../../shared/contracts';
 import type { RuleJson } from '../../../shared/envelope';
 
+/** The tempting example: a rule, and the edit that breaks it. */
+export const readTempting = () => JSON.parse(tempting) as Record<'original' | 'rewrite', RuleJson>;
 /** The rewrite that does save a step: it moves the first condition, which nothing before it can change, into the trigger. */
 export function fixTempting(r: RuleJson): RuleJson {
   const [first, ...rest] = r.components;

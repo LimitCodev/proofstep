@@ -1,7 +1,8 @@
 // What each side of Check a rewrite holds: a text, and the export it was picked from.
 import { useMemo } from 'react';
 import type { Logic } from '../../../shared/contracts';
-import { toLogic, type RuleJson, type Vault } from '../../../shared/envelope';
+import { toLogic, type RuleJson } from '../../../shared/envelope';
+import type { Vault } from '../../../shared/vault';
 import { pretty, readText, sameName, type FileError, type Read, type Source } from './read';
 
 /** `text` always holds one rule. `rules` is the export it was picked from, when there was more than one. */

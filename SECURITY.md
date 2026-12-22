@@ -16,7 +16,7 @@ Use [private vulnerability reporting](https://github.com/unac-team-challenges/pr
 | Storage | None on the server and none in the browser | checks B2 and B5 |
 | Network | No external domains, remotes or web triggers | `manifest.yml` |
 | Content security policy | Forge defaults, no `unsafe-*` | `manifest.yml` |
-| Secrets in exports | Replaced in the browser before anything is sent | `shared/envelope.ts`, `tests/envelope*.test.ts` |
+| Secrets in exports | Replaced in the browser before anything is sent | `shared/vault.ts`, `shared/tokens.ts`, `tests/envelope*.test.ts` |
 | Verdicts | Computed by the Rust engine, never by a language model | `engine/` |
 | Compiled engine | CI rebuilds it in a fixed container and compares every byte with the committed files | `npm run engine:verify` |
 | Dependencies | Exact versions, lockfiles committed, install scripts disabled | `.npmrc` |

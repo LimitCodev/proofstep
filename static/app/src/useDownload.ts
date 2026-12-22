@@ -1,7 +1,7 @@
 // Which rules go into the final file, and that file once it is proven.
 import { useEffect, useRef, useState } from 'react';
 import type { RuleResult } from '../../../shared/contracts';
-import type { Vault } from '../../../shared/envelope';
+import type { Vault } from '../../../shared/vault';
 import type { CallFailed } from './api';
 import { results as T } from './copy/results';
 import { buildFinal, type FinalFile } from './final';

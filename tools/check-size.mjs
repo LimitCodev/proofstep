@@ -22,11 +22,6 @@ const EXCEPTIONS = {
   'engine/tests/holes.rs': PENDING,
   'engine/tests/validator.rs': PENDING,
   'engine/tests/verdicts.rs': PENDING,
-  'shared/contracts.ts': PENDING,
-  'shared/envelope.ts': PENDING,
-  'src/actions.ts': PENDING,
-  'tests/actions.test.ts': PENDING,
-  'tests/envelope.attack.test.ts': PENDING,
 };
 
 const lines = (text) => text.split('\n').length - (text.endsWith('\n') ? 1 : 0);

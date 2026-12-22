@@ -1,6 +1,8 @@
 // Batches and retries. The server is asked, but every doubt ends in "not checked", never in "same".
 import { LIMITS, type Logic, type Proof, type RuleResult } from '../../../shared/contracts';
-import { batch, pair, toLogic, type RuleJson, type Vault } from '../../../shared/envelope';
+import { batch, toLogic, type RuleJson } from '../../../shared/envelope';
+import { pair } from '../../../shared/same';
+import type { Vault } from '../../../shared/vault';
 import { call, CallFailed } from './api';
 
 /** `refused`: the server answered that this rule is not valid, so asking again would not help. */

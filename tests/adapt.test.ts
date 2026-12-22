@@ -1,7 +1,8 @@
 // tests/adapt.test.ts - the real engine through engine-loader, adapt and envelope, as the app uses them
 import { test } from 'node:test'; import { strict as assert } from 'node:assert';
 import { analyzeOne, explain, verify, version } from '../src/adapt';
-import { pair, toLogic, type RuleJson } from '../shared/envelope';
+import { pair } from '../shared/same';
+import { toLogic, type RuleJson } from '../shared/envelope';
 const node = (id: string, component: string, type: string, value: unknown, more = {}) => ({ id, component, type, schemaVersion: 1, value, children: [], conditions: [], ...more }) as RuleJson['trigger'];
 const jql = (id: string, v: string) => node(id, 'CONDITION', 'jira.jql.condition', v);
 const hook = (id: string, url: string) => node(id, 'ACTION', 'jira.issue.outgoing.webhook', { url });

@@ -1,6 +1,8 @@
 // The file to import. Every doubt leaves a rule out: it never goes in unproven.
 import type { Logic } from '../../../shared/contracts';
-import { fromLogic, pair, wrap, type Parsed, type RuleJson, type Vault } from '../../../shared/envelope';
+import { fromLogic, wrap, type Parsed, type RuleJson } from '../../../shared/envelope';
+import { pair } from '../../../shared/same';
+import type { Vault } from '../../../shared/vault';
 import { CallFailed } from './api';
 import { verifyAll } from './flow';
 import { HIDDEN, readText } from './read';

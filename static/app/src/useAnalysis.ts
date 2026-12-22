@@ -1,7 +1,8 @@
 // Asks about every rule of one file, once, and keeps what came back and what got lost.
 import { useEffect, useRef, useState } from 'react';
 import type { RuleResult } from '../../../shared/contracts';
-import type { RuleJson, Vault } from '../../../shared/envelope';
+import type { RuleJson } from '../../../shared/envelope';
+import type { Vault } from '../../../shared/vault';
 import { analyzeAll } from './flow';
 
 export type Got = ReadonlyMap<number, RuleResult>;

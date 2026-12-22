@@ -1,8 +1,9 @@
 // tests/abi.test.ts - both builds of the engine must answer with the same bytes, and the fallback must really kick in
 import { test, type TestContext } from 'node:test'; import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
-import type { OptimizeRuleOut } from '../shared/contracts';
-import { pair, toLogic, type RuleJson } from '../shared/envelope';
+import type { OptimizeRuleOut } from '../shared/tool-contracts';
+import { pair } from '../shared/same';
+import { toLogic, type RuleJson } from '../shared/envelope';
 import WASM_B64 from '../src/engine/wasm-bytes';
 
 interface Abi { memory: { buffer: ArrayBuffer }; alloc(n: number): number; dealloc(p: number, n: number): void; engine_run(p: number, n: number): number }

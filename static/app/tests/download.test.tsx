@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Vault, type RuleJson } from '../../../shared/envelope';
+import { Vault } from '../../../shared/vault';
+import type { RuleJson } from '../../../shared/envelope';
 import { buildFinal } from '../src/final';
 import { readText } from '../src/read';
 import { calls, invoke, open, real, sample } from './helpers';

@@ -1,4 +1,6 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {Vault,pair,toLogic} from '../shared/envelope';
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import { Vault } from '../shared/vault';
+import { pair } from '../shared/same';
+import { toLogic } from '../shared/envelope';
 const rules=JSON.parse(readFileSync('fixtures/sample-export.json','utf8')).rules;
 test('mask twice = mask once, unmask restores',()=>{for(const r of rules){const v=new Vault(),a=v.mask(toLogic(r)),b=v.mask(a);assert.deepEqual(b,a);assert.deepEqual(v.unmask(a),toLogic(r))}});
 test('token inside a comment is hidden and restored',()=>{const v=new Vault();const c={comment:'call with Bearer abc123def456ghi and {{issue.key}} token=s3cr3tvalue99 ok'};const m=JSON.stringify(v.mask(c));assert.ok(!m.includes('abc123def456ghi')&&!m.includes('s3cr3tvalue99')&&m.includes('{{issue.key}}')&&m.includes('call with'));assert.deepEqual(v.unmask(v.mask(c)),c)});

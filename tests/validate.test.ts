@@ -2,7 +2,8 @@
 import { test } from 'node:test'; import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import type { Logic, Proof, RuleResult } from '../shared/contracts';
-import { pair, toLogic, type RuleJson } from '../shared/envelope';
+import { pair } from '../shared/same';
+import { toLogic, type RuleJson } from '../shared/envelope';
 import { resolver } from '../src/index';
 import { handlers } from '../src/resolvers';
 

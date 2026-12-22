@@ -6,7 +6,7 @@ Which file uses which file, and the names it takes from it. Written by `node too
 
 - **App.tsx**
   - `fixtures/sample-export.json`: (default)
-  - `shared/envelope.ts`: Vault
+  - `shared/vault.ts`: Vault
   - `Check.tsx`: Check
   - `Results.tsx`: Results
   - `Start.tsx`: Start
@@ -14,15 +14,14 @@ Which file uses which file, and the names it takes from it. Written by `node too
   - `read.ts`: File_, readText
   - `sides.ts`: Sides, emptySide
 - **Check.tsx**
-  - `fixtures/tempting-rewrite.json`: (default)
   - `shared/contracts.ts`: Cost, Node
-  - `shared/envelope.ts`: RuleJson, Vault
+  - `shared/vault.ts`: Vault
   - `CheckPanel.tsx`: Panel
   - `CheckVerdict.tsx`: Failed, State, Verdict
   - `api.ts`: CallFailed, call
   - `copy/check.ts`: check
   - `copy/proof.ts`: VERDICT
-  - `edits.ts`: edits, fixTempting
+  - `edits.ts`: edits, fixTempting, readTempting
   - `flow.ts`: checkPair
   - `read.ts`: pretty
   - `sides.ts`: Sides, emptySide, load, pickRule, useRule
@@ -49,7 +48,7 @@ Which file uses which file, and the names it takes from it. Written by `node too
   - `ui/basics.tsx`: Button, Notice, StatusMark, Technical
   - `useDownload.ts`: useDownload
 - **Results.tsx**
-  - `shared/envelope.ts`: Vault
+  - `shared/vault.ts`: Vault
   - `Download.tsx`: Download
   - `ResultsTable.tsx`: ResultsTable, View
   - `Rule.tsx`: Rule
@@ -69,7 +68,8 @@ Which file uses which file, and the names it takes from it. Written by `node too
   - `words/summary.ts`: cost
 - **Rule.tsx**
   - `shared/contracts.ts`: RuleResult
-  - `shared/envelope.ts`: RuleJson, Vault, fromLogic, toLogic
+  - `shared/envelope.ts`: RuleJson, fromLogic, toLogic
+  - `shared/vault.ts`: Vault
   - `copy/results.ts`: OUTCOME
   - `copy/rule.ts`: rule
   - `read.ts`: pretty
@@ -104,17 +104,22 @@ Which file uses which file, and the names it takes from it. Written by `node too
   - `copy/count.ts`: n
 - **dev/adapter.ts** uses no other file
 - **edits.ts**
+  - `fixtures/tempting-rewrite.json`: (default)
   - `shared/contracts.ts`: Node
   - `shared/envelope.ts`: RuleJson
 - **final.ts**
   - `shared/contracts.ts`: Logic
-  - `shared/envelope.ts`: Parsed, RuleJson, Vault, fromLogic, pair, wrap
+  - `shared/envelope.ts`: Parsed, RuleJson, fromLogic, wrap
+  - `shared/same.ts`: pair
+  - `shared/vault.ts`: Vault
   - `api.ts`: CallFailed
   - `flow.ts`: verifyAll
   - `read.ts`: HIDDEN, readText
 - **flow.ts**
   - `shared/contracts.ts`: LIMITS, Logic, Proof, RuleResult
-  - `shared/envelope.ts`: RuleJson, Vault, batch, pair, toLogic
+  - `shared/envelope.ts`: RuleJson, batch, toLogic
+  - `shared/same.ts`: pair
+  - `shared/vault.ts`: Vault
   - `api.ts`: CallFailed, call
 - **main.tsx**
   - `App.tsx`: App
@@ -125,7 +130,8 @@ Which file uses which file, and the names it takes from it. Written by `node too
   - `shared/envelope.ts`: Parsed, RuleJson, isRule, parseExport
 - **sides.ts**
   - `shared/contracts.ts`: Logic
-  - `shared/envelope.ts`: RuleJson, Vault, toLogic
+  - `shared/envelope.ts`: RuleJson, toLogic
+  - `shared/vault.ts`: Vault
   - `read.ts`: FileError, Read, Source, pretty, readText, sameName
 - **styles.css** uses no other file
 - **ui/basics.tsx**
@@ -142,11 +148,12 @@ Which file uses which file, and the names it takes from it. Written by `node too
   - `words/steps.ts`: Step, steps
 - **useAnalysis.ts**
   - `shared/contracts.ts`: RuleResult
-  - `shared/envelope.ts`: RuleJson, Vault
+  - `shared/envelope.ts`: RuleJson
+  - `shared/vault.ts`: Vault
   - `flow.ts`: analyzeAll
 - **useDownload.ts**
   - `shared/contracts.ts`: RuleResult
-  - `shared/envelope.ts`: Vault
+  - `shared/vault.ts`: Vault
   - `api.ts`: CallFailed
   - `copy/results.ts`: results
   - `final.ts`: FinalFile, buildFinal
@@ -181,14 +188,47 @@ Which file uses which file, and the names it takes from it. Written by `node too
 ## src
 
 - **actions.ts**
-  - `shared/contracts.ts`: ActionError, Cost, ErrorCode, ExplainCostOut, Explained, LIMITS, Node, OptimizeRuleOut, PathCost, Proof, VerifyRuleOut, Witness
-  - `shared/envelope.ts`: Parsed, RuleJson, Vault, fromLogic, isRule, pair, parseExport, sameEnvelope, toLogic, wrap
-  - `adapt.ts`: analyzeOne, explain, verify, version
-  - `resolvers.ts`: ANALYZE_BUDGET, ROUNDED, VERIFY_BUDGET
-  - `validate.ts`: codeOf, guard, hasRoundedNumber, repeatsKey
+  - `shared/contracts.ts`: Cost, PathCost
+  - `shared/envelope.ts`: fromLogic, isRule, parseExport, toLogic, wrap
+  - `shared/tool-contracts.ts`: ExplainCostOut, OptimizeRuleOut, VerifyRuleOut
+  - `actions/input.ts`: Fail, PAGE, read
+  - `actions/prove.ts`: prove
+  - `actions/reply.ts`: action, base, certificate, cost
+  - `actions/text.ts`: MAX_LIST, cleaner, steps, tidyWitness
+  - `adapt.ts`: analyzeOne
+  - `budgets.ts`: ANALYZE_BUDGET, ROUNDED
+  - `validate.ts`: hasRoundedNumber
+- **actions/input.ts**
+  - `shared/contracts.ts`: ErrorCode, LIMITS
+  - `shared/envelope.ts`: Parsed, RuleJson, isRule, parseExport
+  - `validate.ts`: guard, repeatsKey
+- **actions/prove.ts**
+  - `shared/contracts.ts`: Proof
+  - `shared/envelope.ts`: RuleJson
+  - `shared/same.ts`: pair, sameEnvelope
+  - `shared/vault.ts`: Vault
+  - `actions/input.ts`: Input, PAGE
+  - `adapt.ts`: verify
+  - `budgets.ts`: ROUNDED, VERIFY_BUDGET
+  - `validate.ts`: hasRoundedNumber
+- **actions/reply.ts**
+  - `shared/contracts.ts`: Explained, Node
+  - `shared/envelope.ts`: RuleJson, toLogic
+  - `shared/tool-contracts.ts`: ActionError
+  - `actions/input.ts`: Fail, HINT, PAGE
+  - `actions/text.ts`: Clean, MAX_LIST
+  - `adapt.ts`: explain, version
+  - `budgets.ts`: VERIFY_BUDGET
+  - `validate.ts`: codeOf
+- **actions/text.ts**
+  - `shared/contracts.ts`: Cost, PathCost, Witness
+  - `shared/envelope.ts`: RuleJson, toLogic
+  - `shared/vault.ts`: Vault
 - **adapt.ts**
   - `shared/contracts.ts`: EngineIn, EngineOut, EngineResult, Explained, Logic, Proof, RuleResult
   - `engine/index.ts`: EngineCrash, engine
+- **budgets.ts**
+  - `shared/contracts.ts`: Proof
 - **engine/index.ts**
   - `engine/asm.js`: (loaded when needed)
   - `engine/wasm-bytes.js`: (default)
@@ -198,6 +238,7 @@ Which file uses which file, and the names it takes from it. Written by `node too
 - **resolvers.ts**
   - `shared/contracts.ts`: Logic, Proof, Reply, Resolvers, RuleResult
   - `adapt.ts`: analyzeOne, explain, verify, version
+  - `budgets.ts`: ANALYZE_BUDGET, ROUNDED, VERIFY_BUDGET
   - `engine/index.ts`: EngineUnavailable, backend
   - `validate.ts`: Bad, analyzeInput, codeOf, explainInput, hasRoundedNumber, healthInput, verifyInput
 - **validate.ts**
@@ -209,7 +250,18 @@ Which file uses which file, and the names it takes from it. Written by `node too
 
 - **contracts.ts** uses no other file
 - **envelope.ts**
-  - `contracts.ts`: Logic, Node, Unknown
+  - `contracts.ts`: Logic, Node
+- **same.ts**
+  - `contracts.ts`: Logic, Unknown
+  - `envelope.ts`: RuleJson, isObj, toLogic
+  - `tokens.ts`: SMART
+  - `vault.ts`: Vault
+- **tokens.ts** uses no other file
+- **tool-contracts.ts**
+  - `contracts.ts`: AssumptionId, ErrorCode, Proof, RewriteId, UnknownReason, Witness
+- **vault.ts**
+  - `envelope.ts`: Obj, isObj
+  - `tokens.ts`: MARK, SAFE_HEADER, SMART, isSecretKey, readable, secretSpans
 
 ## engine/src
 

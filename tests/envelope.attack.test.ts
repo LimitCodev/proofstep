@@ -1,15 +1,9 @@
-// Rule text is untrusted. Each case here once made two different rules look equal, or let a secret through.
+// tests/envelope.attack.test.ts - texts written to fool the masking.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pair, parseExport, Vault, type RuleJson } from '../shared/envelope';
-import { verify } from '../src/adapt';
-
-const rule = (value: object): RuleJson => ({
-  id: 1, name: 'r', projects: [], canOtherRuleTrigger: false,
-  trigger: { id: 't', component: 'TRIGGER', type: 'jira.issue.event.trigger:created', value: {} },
-  components: [{ id: '1', component: 'ACTION', type: 'jira.issue.outgoing.webhook', schemaVersion: 1, value: value as never, children: [], conditions: [] }],
-});
-const verdict = (a: RuleJson, b: RuleJson, vault?: Vault) => { const p = pair(a, b, vault); return (p.stop ?? verify(p.before, p.after)).verdict; };
+import type { RuleJson } from '../shared/envelope';
+import { Vault } from '../shared/vault';
+import { rule, verdict } from './helpers/verdict';
 
 test('a forged placeholder never stands for a real secret', () => {
   for (const n of [1, 2, 3]) {
@@ -92,53 +86,6 @@ test('only a mark this vault gave is taken as already hidden', () => {
   const v = new Vault(), m = v.mask({ b: 'Authorization: ~hidden:1~{{a}} real-1secret {{b}}' }); assert.ok(!m.b.includes('1secret'), m.b);
   const mark = v.mask({ url: 'https://ours.example' }).url; assert.ok(!v.mask({ b: `Authorization: ${mark}{{a}} real-1secret {{b}}` }).b.includes('1secret'));
 });
-test('text around marks and leads is read in linear time', () => {
-  const shapes: ((n: number) => string)[] = [(n) => `Authorization:${' '.repeat(n)}~hidden:1~`, (n) => `Authorization:${'\\'.repeat(n)}~hidden:1~`, (n) => `Authorization${' '.repeat(n)}`,
-    (n) => `password${'\\'.repeat(n)}=`, (n) => `password=${' '.repeat(n)}`, (n) => `${'authorization: ~hidden:1~{{'.repeat(n / 27)}}}`, (n) => `Bearer${' '.repeat(n)}~`, (n) => 'https://~hidden:1~'.repeat(n / 18), (n) => 'Bearer ~hidden:'.repeat(n / 15)];
-  shapes.forEach((shape, i) => { const start = performance.now(); new Vault().mask({ b: shape(400_000) }); assert.ok(performance.now() - start < 1_500, `shape ${i}: ${Math.round(performance.now() - start)} ms`); });
-});
-
-test('masking twice is the same as masking once', () => {
-  for (const s of ['Authorization: Bearer abc123def', '"Authorization": "Basic dXNlcjpwYXNz"', 'password = "hunter22"', String.raw`{\"Authorization\":\"canary\"}`, 'https://u:pw@h.example/x']) {
-    const v = new Vault(), once = v.mask({ s }), twice = v.mask(once);
-    assert.notDeepEqual(once, { s }); assert.deepEqual(twice, once); assert.deepEqual(v.unmask(twice), { s });
-  }
-});
-
-test('masking time grows with the text, not with its square', () => {
-  for (const c of ['a', '-', 'token', 'authorization: ', 'https://', '{{', '{{a.concat("', '{{"a"}}', "'", 'eyJa.', 'eyJ-', 'sk-', '\\\\', 'token\\\\']) {
-    const start = performance.now();
-    new Vault().mask({ body: c.repeat(400_000 / c.length) });
-    assert.ok(performance.now() - start < 1500, `${JSON.stringify(c)} took ${Math.round(performance.now() - start)} ms`);
-  }
-});
-
-test('a wrapper with two places for a rule is refused', () => {
-  const r = rule({ url: 'u' });
-  for (const root of [{ rules: [r], rule: r }, { rules: [r], ...r }, { rule: r, ...r }]) assert.equal(parseExport(JSON.stringify(root)).ok, false);
-});
-
-test('scrubbing goes over a text once and takes secrets literally', () => {
-  const v = new Vault(), secrets = ["a$&b{{x$'y}}", 'hid', 'hidden', '~hidden:', ...Array.from({ length: 200 }, (_, i) => `~${i}`)];
-  v.mask({ headers: secrets.map((value) => ({ name: 'X-Key', value })) });
-  const out = v.scrub(secrets.join(' '));
-  assert.ok(out.length < 60 * secrets.length); assert.ok(!out.includes('a$&b'));
-});
-
-test('scrubbing many secrets that overlap themselves stays small', () => {
-  const v = new Vault(), start = performance.now();
-  v.mask({ headers: Array.from({ length: 210 }, (_, i) => ({ name: 'X-Key', value: 'a'.repeat(i + 3) })) });
-  assert.match(v.scrub(`b ${'a'.repeat(25_000)} c`), /^b ~hidden:\d+~ c$/);
-  assert.ok(performance.now() - start < 2_000, `${Math.round(performance.now() - start)} ms`);
-});
-
-test('scrubbing leaves no piece of a secret that overlaps or sits inside another', () => {
-  const v = new Vault();
-  v.mask({ headers: ['abcdef', 'defghijk', 'inner', 'outer{{x.inner}}'].map((value) => ({ name: 'X-Key', value })) });
-  const out = v.scrub('1 abcdefghijk 2 outer{{x.inner}} 3');
-  assert.match(out, /^1 ~hidden:\d+~ 2 ~hidden:\d+~ 3$/);
-});
-
 test('a smart value with a brace inside is still a smart value', () => {
   const log = (name: string, value: string) => ({ ...rule({}), name, components: [{ component: 'ACTION', type: 'codebarrel.action.log', value }] }) as RuleJson;
   for (const v of ['{{rule.name}}', '{{rule.name.concat("{")}}', '{{rule.name.replace("{x}", "")}}', '{{rule.name.concat("}")}}', '{{rule.name.concat("{{")}}', '{{rule.name'])
