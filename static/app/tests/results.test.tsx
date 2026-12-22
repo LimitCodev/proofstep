@@ -84,6 +84,14 @@ describe('Results', () => {
     await ready();
   });
 
+  it('offers a way down to the download when the list is long', async () => {
+    const { user } = await open(), s = sample();
+    await user.upload(screen.getByLabelText('Choose file'), jsonFile({ ...s, rules: [...s.rules, ...s.rules, ...s.rules] }));
+    const prepare = await ready();
+    await user.click(screen.getByRole('button', { name: 'Go to download' }));
+    expect(document.activeElement).toBe(prepare);
+  });
+
   it('opens a rule with its steps before and after, and returns the focus to its row', async () => {
     const { user } = await open(samples);
     await ready();

@@ -29,7 +29,8 @@ function condition(n: Node): string {
     case 'jira.comparator.condition': return `${val(o.first)} ${op(o.operator)} ${val(o.second)}`.trim();
     case 'jira.issues.related.condition': return o.operator === 'allmatch' && o.compareJql
       ? W.relatedAll(o.relatedType === 'subtasks' ? W.subtasks : W.relatedItems, String(o.compareJql)) : W.related;
-    default: return component(n.type);
+    case 'cmdb.condition.query': return W.objects(field(val(o.cmdbField)), cut(val(o.cmdbQuery)));
+    default: return W.condition[n.type] ?? component(n.type);
   }
 }
 
@@ -54,7 +55,7 @@ function action(type: string, v: unknown): string {
     case 'slack.notification': return W.slack(val(o.channel));
     case 'jira.create.variable': return W.variable(val(o.name));
     case 'jira.lookup.issues': return W.lookup(cut(val(o.query) || val(o.jql)));
-    default: return W.run(component(type));
+    default: return W.action[type] ?? W.run(component(type));
   }
 }
 
@@ -75,12 +76,12 @@ export function steps(l: Logic): Step[] {
   const walk = (n: Node, depth: number) => {
     if (n.type === 'jira.condition.container.block') { add(n, depth, W.path, ''); inside(n.children, depth + 1); return; }
     if (n.type === 'jira.condition.if.block') {
-      if (n.conditions?.length) for (const c of n.conditions) add(c, depth, W.if, condition(c)); else add(n, depth, W.else, '');
+      if (n.conditions?.length) n.conditions.forEach((c, i) => add(c, depth, i ? (obj(n.value).conditionMatchType === 'ANY' ? W.orIf : W.andIf) : W.if, condition(c))); else add(n, depth, W.else, '');
       inside(n.children, depth + 1); return;
     }
     if (n.component === 'BRANCH') {
       const o = obj(n.value);
-      add(n, depth, W.forEach, o.jql ? W.branchJql(String(o.jql)) : W.branch[String(o.relatedType)] ?? W.branchAny);
+      add(n, depth, W.forEach, o.jql ? W.branchJql(String(o.jql)) : n.type === 'jira.smart.values.branch' ? W.branchValue(cut(val(o.query))) : W.branch[String(o.relatedType)] ?? W.branchAny);
     } else if (n.component === 'CONDITION') add(n, depth, W.onlyIf, condition(n));
     else add(n, depth, W.then, action(n.type, n.value));
     for (const c of n.conditions ?? []) add(c, depth + 1, W.onlyIf, condition(c));
@@ -106,7 +107,8 @@ export function align(a: string[], b: string[]): { a: boolean[]; b: boolean[] } 
 
 export type Mark = 'removed' | 'added' | 'moved' | 'changed';
 export function compareSteps(a: Step[], b: Step[]): { a: (Mark | undefined)[]; b: (Mark | undefined)[] } {
-  const id = (s: Step) => `${s.depth} ${s.lead} ${s.key}`, k = align(a.map(id), b.map(id));
+  const lead = (s: Step) => (s.lead === W.andIf || s.lead === W.orIf ? W.if : s.lead); // "And if" becomes "If" when the condition above it goes
+  const id = (s: Step) => `${s.depth} ${lead(s)} ${s.key}`, k = align(a.map(id), b.map(id));
   const mark = (own: Step[], kept: boolean[], rest: Step[], alone: Mark) => own.map((s, i) => (kept[i] ? undefined
     : rest.some((o) => o.key === s.key) ? 'moved' : rest.some((o) => o.text === s.text) ? 'changed' : alone));
   return { a: mark(a, k.a, b.filter((_, j) => !k.b[j]), 'removed'), b: mark(b, k.b, a.filter((_, j) => !k.a[j]), 'added') };
