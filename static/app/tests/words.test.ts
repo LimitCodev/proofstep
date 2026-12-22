@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Logic, Witness } from '../../../shared/contracts';
-import { align, story, steps } from '../src/words';
+import { align, compareSteps, story, steps } from '../src/words';
 
 const logic = (...jql: string[]): Logic => ({ trigger: { component: 'TRIGGER', type: 'jira.issue.event.trigger:created' }, canOtherRuleTrigger: null,
   components: jql.map((value) => ({ component: 'CONDITION', type: 'jira.jql.condition', value })) });
@@ -43,4 +43,23 @@ it('reads unknown components as words', () => {
 
 it('aligns the longest common run', () => {
   expect(align(['a', 'b', 'c'], ['b', 'c', 'a'])).toEqual({ a: [false, true, true], b: [true, true, false] });
+});
+
+describe('steps', () => {
+  const cond = (value: string) => ({ component: 'CONDITION', type: 'jira.jql.condition', value });
+  const block = (conditionMatchType: string, ...jql: string[]): Logic => ({ ...logic(), components: [{ component: 'CONDITION_BLOCK', type: 'jira.condition.if.block', value: { conditionMatchType }, conditions: jql.map(cond) }] });
+  const leads = (l: Logic) => steps(l).slice(1).map((s) => s.lead);
+
+  it('says how the conditions of one If are joined', () => {
+    expect(leads(block('ALL', 'a', 'b'))).toEqual(['If', 'And if']);
+    expect(leads(block('ANY', 'a', 'b'))).toEqual(['If', 'Or if']);
+  });
+  it('marks only the condition that went away, not the one that took its place', () => {
+    const { a, b } = compareSteps(steps(block('ALL', 'a', 'b')), steps(block('ALL', 'b')));
+    expect([a, b]).toEqual([[undefined, 'removed', undefined], [undefined, undefined]]);
+  });
+  it('names a branch over a list of values', () => {
+    const l = { ...logic(), components: [{ component: 'BRANCH', type: 'jira.smart.values.branch', value: { query: { type: 'SMART', value: '{{issue.Assets}}' } } }] };
+    expect(steps(l)[1]!.text).toBe('value in {{issue.Assets}}');
+  });
 });

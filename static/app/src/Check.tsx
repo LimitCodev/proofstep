@@ -54,6 +54,7 @@ export function Check({ vault, sides, setSides, onBack }: { vault: Vault; sides:
   const change = (next: Sides) => { run.current++; setState({ k: 'idle' }); setAsked(false); setSides(next); };
 
   const go = async () => {
+    if (state.k === 'checking') return; // the button is not `disabled`: that would throw the keyboard focus back to the top
     setAsked(true);
     if (!before.rule || !after.rule) return;
     const id = ++run.current, mine = () => run.current === id;
@@ -95,7 +96,7 @@ export function Check({ vault, sides, setSides, onBack }: { vault: Vault; sides:
       </div>
 
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-        <Button kind="primary" onClick={go} disabled={state.k === 'checking'}>{T.check}</Button>
+        <Button kind="primary" onClick={go} aria-disabled={state.k === 'checking'}>{T.check}</Button>
         <Button kind="link" onClick={() => loadExample('rewrite')}>{T.tempting}</Button>
         {example && <Button kind="link" onClick={() => loadExample('fixed')}>{T.fixed}</Button>}
       </div>

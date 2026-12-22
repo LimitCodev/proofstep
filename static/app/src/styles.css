@@ -77,6 +77,12 @@ ins, del { text-decoration: none; }
   .fork::after { content: ""; position: absolute; inset: 1rem 0 0 0; border: 2px solid var(--app-edge); border-bottom: 0; border-radius: 10px 10px 0 0; }
 }
 
+/* Drawn by us: Chrome's own track is so dark that 0 % looks like 100 %. */
+progress { appearance: none; border: 0; border-radius: 3px; overflow: hidden; background: var(--app-border); }
+progress::-webkit-progress-bar { background: transparent; }
+progress::-webkit-progress-value { background: var(--app-running); }
+progress::-moz-progress-bar { background: var(--app-running); }
+
 .spin { animation: spin 0.9s linear infinite; }
 .late { animation: late 0.01s 0.3s both; } /* nothing flashes when the answer is quick */
 @keyframes spin { to { transform: rotate(1turn); } }
