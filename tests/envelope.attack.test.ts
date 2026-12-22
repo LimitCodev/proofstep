@@ -72,3 +72,10 @@ test('scrubbing goes over a text once and takes secrets literally', () => {
   const out = v.scrub(secrets.join(' '));
   assert.ok(out.length < 60 * secrets.length); assert.ok(!out.includes('a$&b'));
 });
+
+test('scrubbing leaves no piece of a secret that overlaps or sits inside another', () => {
+  const v = new Vault();
+  v.mask({ headers: ['abcdef', 'defghijk', 'inner', 'outer{{x.inner}}'].map((value) => ({ name: 'X-Key', value })) });
+  const out = v.scrub('1 abcdefghijk 2 outer{{x.inner}} 3');
+  assert.match(out, /^1 ~hidden:\d+~ 2 ~hidden:\d+~ 3$/);
+});
