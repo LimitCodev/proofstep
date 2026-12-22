@@ -1,6 +1,6 @@
 // evidence/check.ts - everything we check about one pair of rules. run.ts and the tests share it.
 import { analyzeOne, explain, verify } from '../src/adapt';
-import type { Cost, Logic, Node, Witness } from '../shared/contracts';
+import type { AssumptionId, Cost, Logic, Node, Witness } from '../shared/contracts';
 import { copy, makePair, makeWorld, Rng, vocabulary } from './generate';
 import { canon, fieldId, hash, run, type Outcome, type Reading, type Result, type World } from './interpreter';
 
@@ -24,8 +24,8 @@ const done = (x: Outcome) => canon([x.effects, x.log]);
 const same = (a: Outcome, b: Outcome) => done(a) === done(b);
 const start = (x: Logic) => canon({ ...x.trigger, conditions: null });
 
-/** The first world and reading where the two rules do different things. */
-export function difference(before: Logic, after: Logic, quietSite: boolean, seed: number, worlds: number, count?: Counts, each?: (w: World, r: Reading, a: Outcome, b: Outcome) => void): { world: World; reading: Reading; a: Outcome; b: Outcome } | 'unsupported' | null {
+/** The first world and reading where the two rules do different things. Runs that break an assumption printed with the proof are set aside. */
+export function difference(before: Logic, after: Logic, quietSite: boolean, seed: number, worlds: number, assumed: readonly AssumptionId[], count?: Counts, each?: (w: World, r: Reading, a: Outcome, b: Outcome) => void): { world: World; reading: Reading; a: Outcome; b: Outcome } | 'unsupported' | null {
   const v = vocabulary(before, after);
   let ran = false;
   for (let i = 0; i < worlds; i++) {
@@ -33,6 +33,7 @@ export function difference(before: Logic, after: Logic, quietSite: boolean, seed
     for (const reading of readings([before, after], quietSite, hash(seed, i))) {
       const a = run(before, world, reading), b = run(after, world, reading);
       if (!ok(a) || !ok(b)) continue;
+      if ((a.moved || b.moved) && assumed.includes('branch-items-stable')) { if (count) count['runs set aside: a branch item moved'] = (count['runs set aside: a branch item moved'] ?? 0) + 1; continue; }
       ran = true; if (count) { count['runs compared'] = (count['runs compared'] ?? 0) + 1; if (a.effects.length) count['runs compared, with effects'] = (count['runs compared, with effects'] ?? 0) + 1; }
       each?.(world, reading, a, b);
       if (!same(a, b)) return { world, reading, a, b };
@@ -77,7 +78,7 @@ export function replay(before: Logic, after: Logic, w: Witness, quietSite: boole
       if (!same(a, b)) return loose ? 'partly' : 'exact';
     }
   }
-  const d = difference(before, after, quietSite, hash(seed, 'other'), 150);
+  const d = difference(before, after, quietSite, hash(seed, 'other'), 150, []);
   return d === 'unsupported' ? d : d ? 'other world' : 'not confirmed';
 }
 
@@ -100,8 +101,9 @@ export function minimise(p: Problem): Problem {
     again = false;
     for (const id of new Set([...ids(before), ...ids(after)])) {
       const a = without(before, id), b = without(after, id);
-      if (!a.components.length || !b.components.length || verify(a, b, { quietSite: p.quietSite, budget: BUDGET }).verdict !== 'proven') continue;
-      const d = difference(a, b, !!p.quietSite, p.seed, 80);
+      if (!a.components.length || !b.components.length) continue;
+      const v = verify(a, b, { quietSite: p.quietSite, budget: BUDGET }); if (v.verdict !== 'proven') continue;
+      const d = difference(a, b, !!p.quietSite, p.seed, 80, v.assumptions);
       if (d && d !== 'unsupported') { before = a; after = b; found = d; again = true; }
     }
   }
@@ -118,7 +120,8 @@ export function checkPair(seed: number, worlds: number, out: Report): void {
   const v = verify(before, after, o), text = JSON.stringify(v);
   add('pairs'); add(v.verdict === 'unknown' ? `unknown: ${v.reason}` : v.verdict);
   if (JSON.stringify(verify(before, after, o)) !== text) problem('NOT DETERMINISTIC', text);
-  const back = verify(after, before, o).verdict; if (back !== v.verdict) problem('NOT SYMMETRIC', `${v.verdict} one way, ${back} the other`);
+  const back = verify(after, before, o).verdict;     // the search for a counterexample is bounded, so one direction may give up
+  if (back !== v.verdict) { if ([back, v.verdict].includes('unknown')) add('unknown in one direction only'); else problem('NOT SYMMETRIC', `${v.verdict} one way, ${back} the other`); }
   const self = verify(before, before, o).verdict; add(`rule against itself: ${self}`); if (self === 'refuted') problem('SELF REFUTED', edits.join(', '));
 
   // The documentation does not say how a scheduled search is billed per item, so those runs are left out of the cost check.
@@ -129,13 +132,13 @@ export function checkPair(seed: number, worlds: number, out: Report): void {
   }); };
   if (v.verdict === 'proven') {
     let acts = false;
-    const d = difference(before, after, quietSite, seed, worlds, n, (w, r, a, b) => { acts ||= a.effects.length > 0; bill(w, r, a, b); });
+    const d = difference(before, after, quietSite, seed, worlds, v.assumptions, n, (w, r, a, b) => { acts ||= a.effects.length > 0; bill(w, r, a, b); });
     // A scheduled search is executed, so only other triggers need comparing, and only when the rule does something.
     if (acts && !scheduled && start(before) !== start(after)) problem('FALSE PROVEN', 'different triggers');
     if (d === 'unsupported') add('proven, not executable here');
     else { add('proven, executed'); if (d) problem('FALSE PROVEN', `${edits.join(', ')}\n  before: ${done(d.a)}\n  after:  ${done(d.b)}`, { world: d.world, reading: d.reading }); }
   } else {
-    difference(before, before, quietSite, seed, Math.min(4, worlds), undefined, bill);
+    difference(before, before, quietSite, seed, Math.min(4, worlds), [], undefined, bill);
     if (v.verdict === 'refuted') { const k = replay(before, after, v.witness, quietSite, seed); add(`refuted: ${k}`); if (k === 'not confirmed') out.unconfirmed.push(seed); }
   }
 
@@ -146,6 +149,6 @@ export function checkPair(seed: number, worlds: number, out: Report): void {
   const cheaper = (world: World, reading: Reading, a: Outcome, b: Outcome) => {
     if (total(b) > total(a) || b.steps.blockwise > a.steps.blockwise) problem('DEARER REWRITE', `${ruleIds}: ${JSON.stringify(a.steps)} became ${JSON.stringify(b.steps)}`, { after: best.logic, world, reading });
   };
-  const d = difference(before, best.logic, quietSite, hash(seed, 'best'), Math.ceil(worlds / 2), n, cheaper);
+  const d = difference(before, best.logic, quietSite, hash(seed, 'best'), Math.ceil(worlds / 2), best.proof?.verdict === 'proven' ? best.proof.assumptions : [], n, cheaper);
   if (d && d !== 'unsupported') problem('UNSOUND REWRITE', `${ruleIds}\n  before: ${done(d.a)}\n  after:  ${done(d.b)}`, { after: best.logic, world: d.world, reading: d.reading });
 }

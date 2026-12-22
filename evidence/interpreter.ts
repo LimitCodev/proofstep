@@ -27,8 +27,9 @@ export interface World {
   forced?: Record<string, boolean>;              // truth of conditions this interpreter cannot read, by jqlText()
 }
 export interface Effect { item: string; what: string; detail: string }
-/** `log`: each line starts with the number of effects before it. `items`: one list per branch. */
-export interface Outcome { effects: Effect[]; log: string[]; steps: { base: number; items: number[][]; blockwise: number } }
+/** `log`: each line starts with the number of effects before it. `items`: one list per branch.
+ *  `moved`: some item no longer matched the JQL of its branch when its turn came, which a proof may assume away. */
+export interface Outcome { effects: Effect[]; log: string[]; moved: boolean; steps: { base: number; items: number[][]; blockwise: number } }
 export type Result = Outcome | { unsupported: string };
 
 export class Unsupported extends Error {}
@@ -120,7 +121,7 @@ export function run(rule: Logic, world: World, reading: Reading): Result {
 class Run {
   private effects: Effect[] = []; private log: string[] = [];
   private past = 1; private beforeLast = 1;      // hash of everything done so far, with and without the last effect
-  private base = 0; private perItem: number[][] = []; private block = 0; private acted = false;
+  private base = 0; private perItem: number[][] = []; private block = 0; private acted = false; private moved = false;
   private later: (() => void)[] = [];
   private store = new Map<Item, Fields>();       // what Jira really holds now
   constructor(private w: World, private r: Reading) {}
@@ -143,7 +144,7 @@ class Run {
     }
     for (let next = this.later.shift(); next; next = this.later.shift()) next();
     const free = !this.acted;                    // a run that performs no action is not billed
-    return { effects: this.effects, log: this.log, steps: { base: free ? 0 : this.base, items: free ? [] : this.perItem, blockwise: free ? 0 : this.block } };
+    return { effects: this.effects, log: this.log, moved: this.moved, steps: { base: free ? 0 : this.base, items: free ? [] : this.perItem, blockwise: free ? 0 : this.block } };
   }
   private flow(item: Item, vars = new Map<string, string>(), steps: number[] | null = null): Flow { return { item, seen: { ...this.now(item) }, vars: new Map(vars), steps }; }
   private stops(f: () => void): boolean { try { f(); return false; } catch (e) { if (e instanceof StopFlow) return true; throw e; } }
@@ -179,15 +180,15 @@ class Run {
     if (v.onlyUpdatedIssues || v.processIssuesInBulk) no('branch option');
     this.bill(f);
     const kind = String(v.relatedType);
-    let items: Item[];
-    if (kind === 'jql') items = [...(this.r.branchHasTrigger ? [this.w.trigger] : []), ...this.w.items].filter((i) => this.search(f, i, String(v.jql ?? '')));
+    let items: Item[], query: Jql | undefined;
+    if (kind === 'jql') { query = this.query(f, String(v.jql ?? '')); items = [...(this.r.branchHasTrigger ? [this.w.trigger] : []), ...this.w.items].filter((i) => this.matches(query!, f, i)); }
     else if (kind === 'current') items = [f.item];
     else if (['parent', 'epic', 'subtasks', 'linked', 'children'].includes(kind)) {
       items = this.w.items.filter((i) => this.chance(0.5, kind, canon(v.linkTypes), i.key)).slice(0, kind === 'parent' || kind === 'epic' ? 1 : 9);
     } else return no(`branch over ${kind}`);
     const vars = new Map(f.vars);
     const bill: number[] = []; this.perItem.push(bill);
-    const body = () => { for (const i of items) { const steps = [0]; this.stops(() => this.all(n.children ?? [], this.flow(i, vars, steps), false)); bill.push(steps[0]); } };
+    const body = () => { for (const i of items) { const steps = [0], own = this.flow(i, vars, steps); if (query) this.moved ||= !this.holds(query, this.r.jql === 'lags' ? i.index : own.seen, i); this.stops(() => this.all(n.children ?? [], own, false)); bill.push(steps[0]); } };
     if (this.r.branch === 'inline') body(); else this.later.push(body);
   }
 
@@ -216,12 +217,14 @@ class Run {
     if (MULTI.includes(id) || !['EQUALS', 'NOT_EQUAL', 'ONE_OF'].includes(cmp)) return this.chance(0.6, 'field', cmp, canon(have), canon(arg));   // not documented
     return cmp === 'NOT_EQUAL' ? !hit && (have.length > 0 || this.r.notEqualTakesEmpty) : hit;
   }
-  private search(f: Flow, item: Item, template: string): boolean {
+  private query(f: Flow, template: string): Jql {
     const text = this.render(template, f, null);
-    let q: Jql; try { q = parseJql(text); } catch (e) { if (e instanceof SyntaxError) { if (template === text) no(e.message); throw new StopFlow(); } throw e; }
-    const fields = this.r.jql === 'lags' ? item.index : this.r.jql === 'after-refetch' && item === f.item ? f.seen : this.now(item);
-    return this.holds(q, fields, item);
+    try { return parseJql(text); } catch (e) { if (e instanceof SyntaxError) { if (template === text) no(e.message); throw new StopFlow(); } throw e; }
   }
+  private matches(q: Jql, f: Flow, item: Item): boolean {
+    return this.holds(q, this.r.jql === 'lags' ? item.index : this.r.jql === 'after-refetch' && item === f.item ? f.seen : this.now(item), item);
+  }
+  private search(f: Flow, item: Item, template: string): boolean { return this.matches(this.query(f, template), f, item); }
   private holds(q: Jql, fields: Fields, item: Item): boolean {
     switch (q.op) {
       case 'and': return q.of.every((x) => this.holds(x, fields, item));
