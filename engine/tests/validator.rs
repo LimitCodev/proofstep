@@ -251,3 +251,24 @@ fn name_disguised_as_id() {
     let a = created(vec![c.clone(), d, m.clone()]);
     assert!(!v(&a, &with(&a, vec![c, m])).proven());
 }
+/// Items that stop early share a bill with items that act, so the repeated condition to drop is the second one.
+#[test]
+fn a_repeated_condition_is_dropped_where_no_item_costs_more() {
+    let steps = |c: &Value| vec![c.clone(), jql("labels = b"), again(c), comment("x")];
+    let a = jql("labels = a");
+    let search = json!({"executionMode": "jql", "jql": "project = A", "onlyUpdatedIssues": false, "processIssuesInBulk": false});
+    for r in [created(vec![branch("project = A", steps(&a))]), rule("jira.jql.scheduled", search, vec![], steps(&a))] {
+        let v = |gone: usize| {
+            let mut b = r.clone();
+            let list = if r["components"][0]["children"].as_array().is_some_and(|l| !l.is_empty()) {
+                "/components/0/children"
+            } else {
+                "/components"
+            };
+            b.pointer_mut(list).unwrap().as_array_mut().unwrap().remove(gone);
+            verify(&r, &b, false)
+        };
+        assert!(matches!(v(0), Verdict::Proven { never_costs_more: false, .. }), "{:?}", v(0));
+        assert!(matches!(v(2), Verdict::Proven { never_costs_more: true, .. }), "{:?}", v(2));
+    }
+}

@@ -186,7 +186,8 @@ fn sweep(a: &Prog, b: &Prog, d: &Domains, sem: Sem, fuel: u64, quick: bool, rend
                 }
             }
         } else {
-            if (0..3).any(|k| y.billed(k) > x.billed(k) || y.billed_by_block(k) > x.billed_by_block(k)) {
+            let (p, q) = (x.of_item(a.many), y.of_item(b.many));
+            if q[0] > p[0] || q[1] > p[1] || (0..3).any(|k| y.billed(k) > x.billed(k) || y.billed_by_block(k) > x.billed_by_block(k)) {
                 nm = false
             }
             let (p, q) = (path_cost(&x), path_cost(&y));

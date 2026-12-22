@@ -242,6 +242,8 @@ type Res<T> = Result<T, Stop>;
 
 #[derive(Clone, Debug)]
 pub struct Prog {
+    /// one run covers every work item that the scheduled search finds
+    pub many: bool,
     pub gate: Vec<Test>,
     pub body: Vec<X>,
     pub trigger: u64,
@@ -851,7 +853,9 @@ pub fn compile_with(r: &Rule, cx: &Cx) -> Res<Prog> {
     let t = &r.trigger;
     let mut gate = vec![];
     let mut tv = t.value().clone();
-    if let Some(j) = trigger_jql(t) {
+    let search = trigger_jql(t);
+    let many = search.is_some();
+    if let Some(j) = search {
         gate.push(member_test(&j, cx, t)?);
         tv["jql"] = Value::Null;
     }
@@ -871,7 +875,7 @@ pub fn compile_with(r: &Rule, cx: &Cx) -> Res<Prog> {
     }
     let mut extra = t.extra();
     extra.sort();
-    Ok(Prog { gate, unseen, body: compile_seq(&r.components, cx)?, trigger: fnv(&format!("{} {} {extra:?}", t.ty(), canon(&tv))) })
+    Ok(Prog { many, gate, unseen, body: compile_seq(&r.components, cx)?, trigger: fnv(&format!("{} {} {extra:?}", t.ty(), canon(&tv))) })
 }
 /// JQL that selects the work items a scheduled rule runs on, one run context per item.
 pub fn trigger_jql(t: &Node) -> Option<String> {
@@ -1066,6 +1070,11 @@ impl Out {
         } else {
             1 + self.steps + n * self.item_steps
         }
+    }
+    /// Steps spent on one item, billed or not: another item of the same run may be the one that acts.
+    pub fn of_item(&self, many: bool) -> [u32; 2] {
+        let (steps, extra) = if many { (self.steps, self.extra) } else { (0, 0) };
+        [steps + self.item_steps, (steps + self.item_steps).saturating_sub(extra + self.item_extra)]
     }
     /// The same run if a block of conditions is billed once.
     pub fn billed_by_block(&self, n: u32) -> u32 {
