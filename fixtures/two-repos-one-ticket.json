@@ -1,0 +1,301 @@
+{
+  "original": {
+    "id": 9102,
+    "clientKey": "00000000-0000-0000-0000-000000000000",
+    "name": "Two repos, one ticket: wait for every pull request",
+    "state": "DISABLED",
+    "description": "Made-up rule for the ProofStep demo. Lumbra Freight is a fictional company. Work spans lumbra-web and lumbra-api, so the ticket waits until no pull request is open.",
+    "authorAccountId": "fictional-account",
+    "actor": {
+      "type": "ACCOUNT_ID",
+      "value": "fictional-automation-actor"
+    },
+    "created": 1764547200000,
+    "updated": 1766361600000,
+    "trigger": {
+      "id": "41000001",
+      "component": "TRIGGER",
+      "parentId": null,
+      "conditionParentId": null,
+      "schemaVersion": 1,
+      "type": "devops.pr.event.trigger:merged",
+      "value": {
+        "tagType": "USES_DEVOPS_INTEGRATION",
+        "tagValue": "PULL_REQUEST"
+      },
+      "children": [],
+      "conditions": []
+    },
+    "components": [
+      {
+        "id": "41000002",
+        "component": "CONDITION",
+        "parentId": null,
+        "conditionParentId": null,
+        "schemaVersion": 1,
+        "type": "jira.jql.condition",
+        "value": "project = LUM AND status = \"In Review\"",
+        "children": [],
+        "conditions": []
+      },
+      {
+        "id": "41000003",
+        "component": "CONDITION",
+        "parentId": null,
+        "conditionParentId": null,
+        "schemaVersion": 1,
+        "type": "jira.jql.condition",
+        "value": "development[pullrequests].open = 0",
+        "children": [],
+        "conditions": []
+      },
+      {
+        "id": "41000004",
+        "component": "ACTION",
+        "parentId": null,
+        "conditionParentId": null,
+        "schemaVersion": 10,
+        "type": "jira.issue.transition",
+        "value": {
+          "operations": [],
+          "advancedFields": null,
+          "sendNotifications": true,
+          "useLegacyRendering": false,
+          "destinationStatus": {
+            "type": "NAME",
+            "value": "Ready for QA"
+          },
+          "transitionMatch": ""
+        },
+        "children": [],
+        "conditions": []
+      },
+      {
+        "id": "41000005",
+        "component": "ACTION",
+        "parentId": null,
+        "conditionParentId": null,
+        "schemaVersion": 1,
+        "type": "jira.issue.comment",
+        "value": {
+          "comment": "Merged: {{pullRequest.title}}\n{{pullRequest.url}}",
+          "publicComment": false,
+          "commentVisibility": null,
+          "sendNotifications": true,
+          "addCommentOnce": false,
+          "useLegacyRendering": false
+        },
+        "children": [],
+        "conditions": []
+      }
+    ],
+    "canOtherRuleTrigger": false,
+    "notifyOnError": "FIRSTERROR",
+    "projects": [
+      {
+        "projectId": "10050",
+        "projectTypeKey": "software"
+      }
+    ],
+    "labels": [],
+    "tags": [
+      {
+        "id": 1,
+        "tagType": "USES_DEVOPS_INTEGRATION",
+        "tagValue": "PULL_REQUEST"
+      }
+    ]
+  },
+  "rewrite": {
+    "id": 9102,
+    "clientKey": "00000000-0000-0000-0000-000000000000",
+    "name": "Two repos, one ticket: wait for every pull request",
+    "state": "DISABLED",
+    "description": "Made-up rule for the ProofStep demo. Lumbra Freight is a fictional company. Work spans lumbra-web and lumbra-api, so the ticket waits until no pull request is open.",
+    "authorAccountId": "fictional-account",
+    "actor": {
+      "type": "ACCOUNT_ID",
+      "value": "fictional-automation-actor"
+    },
+    "created": 1764547200000,
+    "updated": 1766361600000,
+    "trigger": {
+      "id": "41000001",
+      "component": "TRIGGER",
+      "parentId": null,
+      "conditionParentId": null,
+      "schemaVersion": 1,
+      "type": "devops.pr.event.trigger:merged",
+      "value": {
+        "tagType": "USES_DEVOPS_INTEGRATION",
+        "tagValue": "PULL_REQUEST"
+      },
+      "children": [],
+      "conditions": []
+    },
+    "components": [
+      {
+        "id": "41000002",
+        "component": "CONDITION",
+        "parentId": null,
+        "conditionParentId": null,
+        "schemaVersion": 1,
+        "type": "jira.jql.condition",
+        "value": "project = LUM AND status = \"In Review\"",
+        "children": [],
+        "conditions": []
+      },
+      {
+        "id": "41000004",
+        "component": "ACTION",
+        "parentId": null,
+        "conditionParentId": null,
+        "schemaVersion": 10,
+        "type": "jira.issue.transition",
+        "value": {
+          "operations": [],
+          "advancedFields": null,
+          "sendNotifications": true,
+          "useLegacyRendering": false,
+          "destinationStatus": {
+            "type": "NAME",
+            "value": "Ready for QA"
+          },
+          "transitionMatch": ""
+        },
+        "children": [],
+        "conditions": []
+      },
+      {
+        "id": "41000005",
+        "component": "ACTION",
+        "parentId": null,
+        "conditionParentId": null,
+        "schemaVersion": 1,
+        "type": "jira.issue.comment",
+        "value": {
+          "comment": "Merged: {{pullRequest.title}}\n{{pullRequest.url}}",
+          "publicComment": false,
+          "commentVisibility": null,
+          "sendNotifications": true,
+          "addCommentOnce": false,
+          "useLegacyRendering": false
+        },
+        "children": [],
+        "conditions": []
+      }
+    ],
+    "canOtherRuleTrigger": false,
+    "notifyOnError": "FIRSTERROR",
+    "projects": [
+      {
+        "projectId": "10050",
+        "projectTypeKey": "software"
+      }
+    ],
+    "labels": [],
+    "tags": [
+      {
+        "id": 1,
+        "tagType": "USES_DEVOPS_INTEGRATION",
+        "tagValue": "PULL_REQUEST"
+      }
+    ]
+  },
+  "fixed": {
+    "id": 9102,
+    "clientKey": "00000000-0000-0000-0000-000000000000",
+    "name": "Two repos, one ticket: wait for every pull request",
+    "state": "DISABLED",
+    "description": "Made-up rule for the ProofStep demo. Lumbra Freight is a fictional company. Work spans lumbra-web and lumbra-api, so the ticket waits until no pull request is open.",
+    "authorAccountId": "fictional-account",
+    "actor": {
+      "type": "ACCOUNT_ID",
+      "value": "fictional-automation-actor"
+    },
+    "created": 1764547200000,
+    "updated": 1766361600000,
+    "trigger": {
+      "id": "41000001",
+      "component": "TRIGGER",
+      "parentId": null,
+      "conditionParentId": null,
+      "schemaVersion": 1,
+      "type": "devops.pr.event.trigger:merged",
+      "value": {
+        "tagType": "USES_DEVOPS_INTEGRATION",
+        "tagValue": "PULL_REQUEST"
+      },
+      "children": [],
+      "conditions": []
+    },
+    "components": [
+      {
+        "id": "41000002",
+        "component": "CONDITION",
+        "parentId": null,
+        "conditionParentId": null,
+        "schemaVersion": 1,
+        "type": "jira.jql.condition",
+        "value": "project = LUM AND status = \"In Review\" AND development[pullrequests].open = 0",
+        "children": [],
+        "conditions": []
+      },
+      {
+        "id": "41000004",
+        "component": "ACTION",
+        "parentId": null,
+        "conditionParentId": null,
+        "schemaVersion": 10,
+        "type": "jira.issue.transition",
+        "value": {
+          "operations": [],
+          "advancedFields": null,
+          "sendNotifications": true,
+          "useLegacyRendering": false,
+          "destinationStatus": {
+            "type": "NAME",
+            "value": "Ready for QA"
+          },
+          "transitionMatch": ""
+        },
+        "children": [],
+        "conditions": []
+      },
+      {
+        "id": "41000005",
+        "component": "ACTION",
+        "parentId": null,
+        "conditionParentId": null,
+        "schemaVersion": 1,
+        "type": "jira.issue.comment",
+        "value": {
+          "comment": "Merged: {{pullRequest.title}}\n{{pullRequest.url}}",
+          "publicComment": false,
+          "commentVisibility": null,
+          "sendNotifications": true,
+          "addCommentOnce": false,
+          "useLegacyRendering": false
+        },
+        "children": [],
+        "conditions": []
+      }
+    ],
+    "canOtherRuleTrigger": false,
+    "notifyOnError": "FIRSTERROR",
+    "projects": [
+      {
+        "projectId": "10050",
+        "projectTypeKey": "software"
+      }
+    ],
+    "labels": [],
+    "tags": [
+      {
+        "id": 1,
+        "tagType": "USES_DEVOPS_INTEGRATION",
+        "tagValue": "PULL_REQUEST"
+      }
+    ]
+  }
+}
