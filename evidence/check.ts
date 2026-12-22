@@ -12,7 +12,7 @@ const has = (s: string, ...words: string[]) => words.some((w) => s.includes(w));
 /** Every combination of the readings that can matter for these rules; the finer doubts vary with the world. */
 export function readings(rules: Logic[], quietSite: boolean, seed: number): Reading[] {
   const s = JSON.stringify(rules), r = new Rng(seed ^ 0x5bd1e995), two = ['at-once', 'after-refetch'] as const;
-  const rest = { branch: r.pick(['inline', 'after-main'] as const), notEqualTakesEmpty: r.chance(0.5), notIsComplement: r.chance(0.5), ignoreCase: r.chance(0.5), branchHasTrigger: r.chance(0.3) };
+  const rest = { branch: r.pick(['inline', 'after-main'] as const), notEqualTakesEmpty: r.chance(0.5), notIsComplement: r.chance(0.5), ignoreCase: r.chance(0.5), branchHasTrigger: r.chance(0.3), textDecidesKind: r.chance(0.3) };
   const out: Reading[] = [];
   for (const jql of has(s, 'jql', 'JQL') ? [...two, 'lags' as const] : two.slice(1)) for (const fields of has(s, 'jira.issue.condition') ? two : two.slice(1))
     for (const smart of has(s, '{{') ? two : two.slice(1)) for (const falseInPath of has(s, 'if.block') ? ['stops-path', 'stops-rule'] as const : ['stops-path'] as const)

@@ -22,6 +22,8 @@ const FIELD: { ids: { type: string; value: string }[]; jql: string[]; id: string
   { ids: [{ type: 'ID', value: 'assignee' }], jql: ['assignee'], id: ['ana'], name: ['ana'] },
   { ids: [{ type: 'ID', value: 'resolution' }], jql: ['resolution'], id: ['5'], name: ['Unresolved', 'Fixed'] },
 ];
+/** Exports carry names under type ID as well, so now and then the text is not of the declared kind. */
+const valuesOf = (f: (typeof FIELD)[number], type: string, r: Rng) => ((type === 'ID') !== r.chance(0.15) ? f.id : f.name);
 const quote = (v: string) => (/^[\w-]+$/.test(v) ? v : `"${v}"`);
 
 export class RuleMaker {
@@ -49,7 +51,7 @@ export class RuleMaker {
     const { r } = this, x = r.next();
     if (x < 0.45) return this.node('CONDITION', 'jira.jql.condition', this.jql());
     if (x < 0.85) {
-      const f = r.pick(this.fields), type = r.chance(0.5) ? 'ID' : 'NAME', values = type === 'ID' ? f.id : f.name;
+      const f = r.pick(this.fields), type = r.chance(0.5) ? 'ID' : 'NAME', values = valuesOf(f, type, r);
       const comparison = r.pick(['EQUALS', 'EQUALS', 'EQUALS', 'NOT_EQUAL', 'ONE_OF', 'EMPTY', 'NOT_EMPTY', 'STARTS_WITH']), list = comparison === 'ONE_OF';
       return this.node('CONDITION', 'jira.issue.condition', { selectedField: r.pick(f.ids), selectedFieldType: f.ids[0].value, comparison,
         compareValue: { type, modifier: null, value: list ? JSON.stringify(values) : r.pick(values), multiValue: list, source: null } }, { schemaVersion: 3 });
@@ -63,7 +65,7 @@ export class RuleMaker {
     for (let i = r.chance(0.2) ? 2 : 1; i > 0; i--) {
       const f = r.pick(this.fields.filter((x) => x.jql[0] !== 'status').concat(FIELD[0])), type = r.pick(['ID', 'NAME']);
       operations.push(r.chance(0.12) ? { field: { type: 'ID', value: 'duedate' }, fieldType: 'duedate', type: 'SET', value: r.pick(['2027-01-04', '{{now.plusDays(1)}}', '{{issue.duedate}}']) }
-        : { field: r.pick(f.ids), fieldType: f.ids[0].value, type: 'SET', value: r.chance(0.12) ? r.pick([null, '{{issue.priority.name}}', '{{note}}']) : { type, value: r.pick(type === 'ID' ? f.id : f.name) } });
+        : { field: r.pick(f.ids), fieldType: f.ids[0].value, type: 'SET', value: r.chance(0.12) ? r.pick([null, '{{issue.priority.name}}', '{{note}}']) : { type, value: r.pick(valuesOf(f, type, r)) } });
     }
     return this.node('ACTION', 'jira.issue.edit', { operations, advancedFields: r.chance(0.04) ? '{"fields":{"environment":"x"}}' : null, sendNotifications: r.chance(0.25), useLegacyRendering: false }, { schemaVersion: 10 });
   }
@@ -199,7 +201,7 @@ export function makeWorld(v: Vocabulary, seed: number): World {
     const all = (w.options[id] ??= []);
     // An id and a name in the rule may or may not be the same option of this site.
     for (const l of [...lits].sort(() => r.next() - 0.5)) {
-      const slot: keyof Option = l.how === 'ID' ? 'id' : l.how === 'NAME' ? 'name' : /^\d+$/.test(l.text) ? r.pick(['id', 'id', 'name'] as const) : id === 'project' ? r.pick(['key', 'name'] as const) : 'name';
+      const slot: keyof Option = l.how === 'ID' ? (/^\d+$/.test(l.text) ? 'id' : r.pick(['id', 'name'] as const)) : l.how === 'NAME' ? 'name' : /^\d+$/.test(l.text) ? r.pick(['id', 'id', 'name'] as const) : id === 'project' ? r.pick(['key', 'name'] as const) : 'name';
       if (all.some((o) => o[slot] === l.text)) continue;
       const free = all.filter((o) => o[slot] === undefined || o[slot]!.startsWith('?'));
       if (free.length && r.chance(0.5)) r.pick(free)[slot] = l.text; else all.push({ id: `?${all.length}`, name: `?name ${all.length}`, [slot]: l.text });

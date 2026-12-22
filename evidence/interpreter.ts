@@ -13,6 +13,7 @@ export interface Reading {
   notEqualTakesEmpty: boolean;                   // field condition "does not equal" on an empty field
   notIsComplement: boolean;                      // JQL NOT (...): plain negation, or != pushed inside (which drops empties)
   ignoreCase: boolean;
+  textDecidesKind: boolean;                      // {"type":"ID","value":"Epic"} occurs in exports: by its text it is a name
   branchHasTrigger: boolean;                     // a JQL branch may also return the item that started the rule
 }
 /** One selectable value. A rule may name it by id, by name or (projects) by key. */
@@ -62,7 +63,7 @@ export function fieldId(w: World, ref: string): string | undefined {
 }
 const same = (a: string, b: string, r: Reading) => a === b || (r.ignoreCase && a.toLowerCase() === b.toLowerCase());
 const matches = (o: Option, how: string, text: string, r: Reading) =>
-  how === 'ID' ? o.id === text : how === 'NAME' ? same(o.name, text, r) : o.id === text || same(o.name, text, r) || (o.key !== undefined && same(o.key, text, r));
+  how !== 'JQL' && r.textDecidesKind ? (/^\d+$/.test(text) ? o.id === text : same(o.name, text, r)) : how === 'ID' ? o.id === text : how === 'NAME' ? same(o.name, text, r) : o.id === text || same(o.name, text, r) || (o.key !== undefined && same(o.key, text, r));
 
 // ---------- JQL ----------
 type Jql = { op: 'and' | 'or'; of: Jql[] } | { op: 'not'; of: Jql } | { op: 'in' | 'not in' | 'empty' | 'not empty'; field: string; values: string[] } | { op: 'opaque'; text: string };
@@ -347,7 +348,7 @@ class Run {
   }
   private pick(id: string, salt: string | number): Option[] { const all = this.w.options[id] ?? [], k = hash(this.w.seed, 'pick', id, salt) % (all.length + (NEVER_EMPTY.includes(id) ? 0 : 1)); return k < all.length ? [all[k]] : []; }
   private option(id: string, how: string, text: string): Option {
-    return this.w.options[id]?.find((o) => matches(o, how, text, { ignoreCase: false } as Reading)) ?? (TEXT.includes(id) ? { id: text, name: text } : { id: how === 'ID' ? text : `new:${text}`, name: text });
+    return this.w.options[id]?.find((o) => matches(o, how, text, { ...this.r, ignoreCase: false })) ?? (TEXT.includes(id) ? { id: text, name: text } : { id: how === 'ID' ? text : `new:${text}`, name: text });
   }
   private values(ref: string, v: Json, f: Flow, n: Node): Option[] {
     const id = fieldId(this.w, ref)!;
