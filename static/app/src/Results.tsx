@@ -110,7 +110,7 @@ export function Results({ file, vault, onBack, onCheck }: { file: File_; vault: 
       {phase === 'running' && (
         <div className="late flex flex-wrap items-center gap-x-4 gap-y-2">
           <p className="font-semibold">{T.loading(total)}</p>
-          <progress className="h-1.5 w-48 accent-running" max={total} value={seen} aria-label={T.loading(total)} />
+          <progress className="h-1.5 w-48" max={total} value={seen} aria-label={T.loading(total)} />
           <p className="text-subtle tabular-nums">{T.done(seen, total)}</p>
           <Button kind="link" onClick={() => { job.current?.abort(); setPhase('stopped'); }}>{T.cancel}</Button>
         </div>
