@@ -9,7 +9,9 @@ import { isSecretKey, secretSpans, SMART } from './tokens';
 export interface Finding { code: FindingCode; id: string; type: string }
 
 /** Smart values that anyone who writes in Jira, a form or a web request can fill. */
-const OUTSIDE = /\b(?:summary|description|environment|comments?|body|webhookData|webResponses?|webhookResponses?|forms?|title|message|branch\.name|lookupIssues(?=\s*\}\}))\b(?!(?:\.\w+)*\.(?:size|length|status|accountId)\s*\}\})/i;
+const OUTSIDE = /\b(?:summary|description|environment|comments?|body|webhookData|webResponses?|webhookResponses?|forms?|title|message|branch\.name|lookupIssues(?=\s*\}\}))\b/i;
+/** Counts, a status code and account ids: nobody can write a sentence there. Only at the end, and only for these names. */
+const COUNTED = /\b(?:comments?\.size|(?:summary|description|title|message)\.length|web(?:hook)?Responses?\.status|comments?(?:\.(?:first|last))?\.author\.accountId)(?=\s*\}\})/i;
 const MARKED = /^(?:(?:required|none|see|ask|expired|unknown|missing|invalid|reset|changed)$|\[[^\]]*\]$|%\w+%$|~hidden:|SECRET_\d+$|<[^>]*>$|\*+$)/; // a placeholder, not a secret
 
 function* strings(v: unknown): Generator<string> {
@@ -40,12 +42,12 @@ function* nodes(list: unknown): Generator<Node> {
 export function review(rule: RuleJson): Finding[] {
   const out: Finding[] = [];
   const all = [...nodes([rule.trigger, ...rule.components])];
-  const dirty = new Set<string>(); // variables made from outside text, in document order
-  const outside = (x: unknown) => smart(x).some((s) => OUTSIDE.test(s) || (s.match(/(?<![.\w-])[\w-]+/g) ?? []).some((w) => dirty.has(w)));
+  const dirty: RegExp[] = []; // variables made from outside text, in document order. Any name: "Texto útil" too
+  const outside = (x: unknown) => smart(x).some((s) => OUTSIDE.test(s.replace(COUNTED, '')) || dirty.some((d) => d.test(s.normalize('NFC'))));
   for (const n of all) {
     const type = String(n.type ?? ''), v = isObj(n.value) ? n.value : {};
     const name = type === 'jira.create.variable' ? String((isObj(v.name) ? v.name.value : v.name) ?? '') : '';
-    if (name && outside(v.query)) dirty.add(name);
+    if (name && outside(v.query)) dirty.push(new RegExp(`(?<![.\\p{L}\\p{N}_-])${name.trim().normalize('NFC').replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&')}(?![\\p{L}\\p{N}_-])`, 'u'));
     const add = (code: FindingCode) => out.push({ code, id: String(n.id ?? ''), type });
     if (type !== 'jira.incoming.webhook' && (holdsSecret(n.value) || (name && holdsSecret({ [name]: isObj(v.query) ? v.query.value : v.query })))) add('SECRET_IN_TEXT'); // Jira itself puts the token of an incoming webhook there
     if (n.component === 'ACTION' && /^rovo\./.test(type)) {
