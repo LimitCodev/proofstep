@@ -39,7 +39,7 @@ function read(args: Record<string, unknown>, name: string): Input {
   if (!parsed.ok) throw fail('NOT_A_RULE', parsed.code === 'NOT_JSON'
     ? 'This is not complete JSON. It may have been cut while copying. Do not repair it: ask for the whole rule again.' : undefined);
   if (parsed.rules.length > 1) throw fail('MORE_THAN_ONE_RULE',
-    `This file has ${parsed.rules.length} rules. Send one: call again with a single entry of "rules", or open the file in ${PAGE}, pick a rule and select Copy for chat.`);
+    `This file has ${parsed.rules.length} rules. Send one: call again with a single entry of "rules", or open the file in ${PAGE} under Check a rewrite, pick a rule, select Edit as JSON and copy the text.`);
   const rule = parsed.rules[0];
   if (!isRule(rule)) throw fail('NOT_A_RULE');
   try { guard(parsed.root, LIMITS.actionChars); } catch { throw fail('INVALID_INPUT', 'This JSON is nested too deeply or uses a reserved key. Send the rule exactly as Jira exported it.'); }
@@ -76,8 +76,9 @@ const cleaner = (...rules: RuleJson[]) => {
   return (s: string, max = 300): string => {
     const whole = vault.scrub(s);                 // before cutting: half a secret would not be recognized
     const cut = whole.length > MAX_TEXT ? whole.slice(0, MAX_TEXT).replace(/\S*$/, '…') : whole; // never shows half a token
-    const t = vault.hideTokens(cut).replace(/~hidden:\d+~/g, '(hidden value)')
+    const t = vault.hideTokens(cut)
       .replace(/\b[a-z][a-z0-9+.-]{0,30}:\/\/[^\s"'<>]+/gi, (url) => `[link ${(links.includes(url) ? links.indexOf(url) : links.push(url) - 1) + 1}]`)
+      .replace(/~hidden:\d+~/g, '(hidden value)') // after the links: a mark may be part of one
       .replace(/[\p{Cc}\p{Cf}\p{Co}\p{Cs}\p{Zl}\p{Zp}]/gu, (c) => `\\u{${c.codePointAt(0)!.toString(16)}}`);
     return t.length > max ? `${t.slice(0, max)}…` : t;
   };
