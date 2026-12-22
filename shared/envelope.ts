@@ -10,7 +10,7 @@ export type Parsed =
 
 /** Tested on the key without `_`, `-` or spaces. Hiding too much is harmless: the engine only compares these texts. */
 const SECRET_WORD = String.raw`(?:token|secret|passw(?:or)?d|passphrase|credentials?|(?:api|private|access|secret|signing|encryption|shared|client|auth)[_-]?key)(?:[_-]?(?:value|hash))?`;
-const SECRET_KEY = new RegExp(`(?:${SECRET_WORD}|authorization|url)$`, 'i');
+const SECRET_KEY = new RegExp(`(?:${SECRET_WORD}|authorization|url)s?$`, 'i');
 const isSecretKey = (k: string): boolean => SECRET_KEY.test(k.replace(/[_\-\s]/g, ''));
 const SAFE_HEADER = /^(content-type|accept|accept-language|user-agent)$/i;
 /** Up to the first `}}`, like the engine: `{{now.format("{yyyy}")}}` has braces of its own. */
@@ -66,13 +66,13 @@ export const quietSite = (rules: RuleJson[]): boolean => rules.length > 0 && rul
 /** Tokens inside free text. The first alternative eats smart values, so they always stay visible. */
 const TOKEN = new RegExp([
   String.raw`(?<keep>\{\{[^{}]*\}\}|~hidden:\d+~)`,
-  String.raw`(?<auth>\bauthorization["']?\s*[:=]\s*["']?)(?!~hidden:)[^\r\n]+`, // the whole line: schemes and quoted parts vary too much to pick from
+  String.raw`(?<auth>\bauthorization\\*["']?\s*[:=]\s*\\*["']?)(?!\s*\\*["']?~hidden:\d+~(?:\{\{[^\r\n]*\}\})?(?:[\r\n]|$))[^\r\n]+`, // the whole line: schemes and quoted parts vary too much to pick from. Unless it is already one mark
   String.raw`(?<bearer>\b(?:Bearer|Basic)\s+)(?!~hidden:)(?:(?=\S*\d)[\w.~+/=-]{6,}|[\w.~+/=-]{16,}|[\w+/]{6,}={1,2})`,
   String.raw`(?<userinfo>\bhttps?:\/\/)(?!~hidden:)(?:\{\{[^{}]*\}\}|[^\s/?#"'<>{}])+(?=@)`,
-  String.raw`(?<assign>(?:${SECRET_WORD}["']?\s*[:=]\s*["']?|\bkey=(?![A-Z][A-Z0-9_]*-\d+(?![\w-]))))(?!~hidden:)[^\s"'&<>{},;()]{3,}`,
+  String.raw`(?<assign>(?:${SECRET_WORD}\\*["']?\s*[:=]\s*\\*["']?|\bkey=(?![A-Z][A-Z0-9_]*-\d+(?![\w-]))))(?!~hidden:)[^\s"'&<>{},;()]{3,}`,
   String.raw`\bAT(?:ATT|CTT|STT)[\w=.-]{8,}`,
-  String.raw`\b(?:gh[pousr]_|github_pat_|glpat-|xox[abprs]-|sk-)[\w-]{12,}`,
-  String.raw`\beyJ[\w-]+\.[\w-]+\.[\w-]*`,
+  String.raw`\b(?:gh[pousr]_|github_pat_|glpat-|xox[abprs]-|xapp-|sk-|[rs]k_live_|npm_|AIza|AKIA)[\w-]{12,}`,
+  String.raw`\beyJ[\w-]{10,}(?:\.[\w-]+)*`,
   String.raw`https:\/\/hooks\.slack\.com\/[^\s"'<>{}]+`,
 ].join('|'), 'gi');
 const MARK = new RegExp(`~hidden:\\d+~(?:${SMART.source})*`, 'g');
@@ -98,11 +98,13 @@ export class Vault {
   mask<T>(v: T): T { return this.#walk(v, '', null, false) as T; }
   #walk(v: unknown, key: string, parent: Obj | null, inHeaders: boolean): unknown {
     if (typeof v === 'string') {
-      const header = key === 'value' && !!parent && typeof parent.name === 'string' && (inHeaders || 'id' in parent) && !SAFE_HEADER.test(parent.name);
+      const label = key === 'value' ? [parent?.name, parent?.key].find((x) => typeof x === 'string') as string | undefined : undefined;
+      const header = inHeaders ? !SAFE_HEADER.test(label ?? key) && !(!!parent && 'value' in parent && ['id', 'name', 'key'].includes(key))
+        : typeof parent?.name === 'string' && label !== undefined && 'id' in parent && !SAFE_HEADER.test(label);
       return v && (isSecretKey(key) || header) ? this.hide(v) : this.hideTokens(v);
     }
     if (Array.isArray(v)) return v.map((x) => this.#walk(x, key, parent, inHeaders || /headers$/i.test(key)));
-    if (isObj(v)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, this.#walk(x, k, v, inHeaders)]));
+    if (isObj(v)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, this.#walk(x, k === 'value' && isSecretKey(key) ? key : k, v, inHeaders || /headers$/i.test(key))]));
     return v;
   }
   unmask<T>(v: T): T {

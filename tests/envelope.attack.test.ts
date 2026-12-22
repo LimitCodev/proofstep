@@ -42,9 +42,14 @@ test('secrets under other key names and shapes are hidden and restored', () => {
     [{ body: '{"client_secret": "abc"}' }, 'abc'],
     ...['GenieKey 1234-abcd', 'ApiKey abcd', 'SSWS abcd', 'Digest username="u", response="abcd"', 'AWS4-HMAC-SHA256 Credential=K/x, Signature=abcd', 'abcd', 'abcd and more']
       .map((h): [object, string] => [{ body: `Authorization: ${h}` }, 'abcd']),
+    ...['~hidden:1~ SSWS canary', '~hidden:1~canary', '"~hidden:1~" canary'].map((h): [object, string] => [{ body: `Authorization: ${h}` }, 'canary']),
     [{ body: 'https://user:p@ssw0rd@host.example/x?mail=a@b.example' }, 'ssw0rd'],
     [{ body: 'https://{{user.name}}:hunter@host.example' }, 'hunter'],
     [{ body: 'secret_key=canary, signingKey: canary, "encryption-key": "canary"' }, 'canary'],
+    [{ headers: { 'X-Signature': 'canary' } }, 'canary'], [{ headers: [{ key: 'X-Signature', value: 'canary' }] }, 'canary'], [{ headers: ['X-Signature: canary'] }, 'canary'],
+    [{ token: { value: 'canary' } }, 'canary'], [{ apiTokens: ['canary'] }, 'canary'], [{ webhookUrls: ['canary'] }, 'canary'],
+    [{ body: String.raw`{\"password\":\"canary\"}` }, 'canary'], [{ body: String.raw`{\"Authorization\":\"canary\"}` }, 'canary'],
+    ...['sk_live_', 'npm_', 'xapp-', 'AIza', 'AKIA'].map((p): [object, string] => [{ body: `use ${p}0123456789ABCDEF now` }, '0123456789ABCDEF']),
   ];
   for (const [value, secret] of cases) {
     const v = new Vault(), m = v.mask(value);
@@ -53,8 +58,22 @@ test('secrets under other key names and shapes are hidden and restored', () => {
   }
 });
 
+test('headers that say nothing secret stay visible', () => {
+  const headers = [{ id: 'h1', name: 'Accept', value: 'text/plain' }, { key: 'Content-Type', value: 'application/json' }, { Accept: 'text/plain' }];
+  assert.deepEqual(new Vault().mask({ headers }), { headers });
+  const m = JSON.stringify(new Vault().mask({ headers: [{ id: 'h2', name: 'X-Key', value: 'k', headerSecure: false }] }));
+  assert.ok(m.includes('"h2"') && m.includes('X-Key'));
+});
+
+test('masking twice is the same as masking once', () => {
+  for (const s of ['Authorization: Bearer abc123def', '"Authorization": "Basic dXNlcjpwYXNz"', 'password = "hunter22"', String.raw`{\"Authorization\":\"canary\"}`, 'https://u:pw@h.example/x']) {
+    const v = new Vault(), once = v.mask({ s }), twice = v.mask(once);
+    assert.notDeepEqual(once, { s }); assert.deepEqual(twice, once); assert.deepEqual(v.unmask(twice), { s });
+  }
+});
+
 test('masking time grows with the text, not with its square', () => {
-  for (const c of ['a', '-', 'token', 'authorization: ', 'https://', '{{', 'eyJa.', 'sk-']) {
+  for (const c of ['a', '-', 'token', 'authorization: ', 'https://', '{{', 'eyJa.', 'eyJ-', 'sk-', '\\\\', 'token\\\\']) {
     const start = performance.now();
     new Vault().mask({ body: c.repeat(400_000 / c.length) });
     assert.ok(performance.now() - start < 1500, `${JSON.stringify(c)} took ${Math.round(performance.now() - start)} ms`);
