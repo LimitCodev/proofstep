@@ -265,35 +265,390 @@ Which file uses which file, and the names it takes from it. Written by `node too
 
 ## engine/src
 
-- **api.rs**
-  - `exec.rs`: Ctx, PRICING_MODEL, Reason, Stop, action_steps
-  - `ir.rs`: (everything)
-  - `rewrite.rs`: Profile, Report, optimize_in
-  - `verify.rs`: FUEL, PathCost, Verdict, cost_within, verify_within
+- **api/analyze.rs**
+  - `api/cost.rs`: cost
+  - `api/warnings.rs`: opaque, warnings
+  - `rewrite/mod.rs`: Profile, Report, optimize_in
+  - `verify/mod.rs`: Verdict
+- **api/cost.rs**
+  - `api/warnings.rs`: known
+  - `exec/mod.rs`: PRICING_MODEL, Reason, Stop, action_steps
+  - `ir/mod.rs`: Kind, Node, Rule
+  - `verify/mod.rs`: PathCost, cost_within
+- **api/mod.rs**
+  - `exec/mod.rs`: Ctx, PRICING_MODEL
+  - `ir/mod.rs`: Rule
+  - `verify/mod.rs`: FUEL, verify_within
+- **api/warnings.rs**
+  - `ir/mod.rs`: Kind, Node, Rule, T_CMP, T_EDIT, T_ISSUE, T_JQL, T_TRANS
 - **bin/measure.rs**
-  - `exec.rs`: Ctx
-  - `ir.rs`: (everything)
-  - `mutate.rs`: (the module)
-  - `rewrite.rs`: (everything)
-  - `verify.rs`: (everything)
-- **exec.rs**
-  - `ir.rs`: (everything)
-  - `jql.rs`: (the module), Jql
-  - `rewrite.rs`: lifts
-- **ir.rs** uses no other file
-- **jql.rs** uses no other file
+  - `exec/mod.rs`: Ctx
+  - `ir/mod.rs`: (everything)
+  - `mutate/mod.rs`: (the module)
+  - `rewrite/mod.rs`: (everything)
+  - `verify/mod.rs`: (everything)
+- **exec/action.rs**
+  - `exec/context.rs`: Cx
+  - `exec/prog.rs`: Role
+  - `exec/stop.rs`: Res
+  - `exec/template.rs`: template
+  - `exec/tpl.rs`: Tpl
+  - `ir/canon.rs`: (the module)
+  - `ir/mod.rs`: Node, T_EDIT, T_LOG, T_REFETCH, T_TRANS
+- **exec/black_box.rs**
+  - `exec/context.rs`: Cx
+  - `exec/reader.rs`: Reader
+  - `exec/residue.rs`: via
+  - `exec/stop.rs`: Res
+  - `exec/template.rs`: template
+  - `exec/test.rs`: Test
+  - `ir/mod.rs`: Node
+- **exec/compile.rs**
+  - `exec/compile_seq.rs`: compile_seq
+  - `exec/cond.rs`: cond_test
+  - `exec/context.rs`: Base, Ctx, Cx
+  - `exec/hash.rs`: fnv
+  - `exec/jql_test.rs`: member_test
+  - `exec/prog.rs`: Prog
+  - `exec/reader.rs`: Reader
+  - `exec/stop.rs`: Reason, Res, Stop
+  - `exec/template.rs`: FIXED_ROOTS
+  - `exec/test.rs`: Test
+  - `exec/tpl.rs`: Tpl
+  - `ir/canon.rs`: (the module)
+  - `ir/mod.rs`: Node, Rule, T_ISSUE, T_JQL, lifts
+- **exec/compile_action.rs**
+  - `exec/action.rs`: action_steps, readable, reads, role_of
+  - `exec/context.rs`: Cx
+  - `exec/hash.rs`: fnv
+  - `exec/names.rs`: field_ref, ns_of, simple_literal
+  - `exec/prog.rs`: Eff, Role, Write, X
+  - `exec/residue.rs`: others, residue_text, via
+  - `exec/stop.rs`: Res
+  - `ir/canon.rs`: (the module)
+  - `ir/mod.rs`: Node, T_EDIT, T_TRANS
+- **exec/compile_seq.rs**
+  - `exec/compile_action.rs`: compile_action
+  - `exec/cond.rs`: cond_test
+  - `exec/context.rs`: Cx
+  - `exec/hash.rs`: fnv
+  - `exec/jql_test.rs`: member_test
+  - `exec/prog.rs`: X
+  - `exec/residue.rs`: residue_text, via
+  - `exec/stop.rs`: Reason, Res, Stop
+  - `exec/template.rs`: template
+  - `exec/test.rs`: Test
+  - `exec/tpl.rs`: Tpl
+  - `ir/canon.rs`: (the module)
+  - `ir/mod.rs`: Kind, Node, T_RELATED
+- **exec/cond.rs**
+  - `exec/black_box.rs`: black_box
+  - `exec/cond_compare.rs`: compare_test
+  - `exec/cond_issue.rs`: issue_test
+  - `exec/context.rs`: Cx
+  - `exec/jql_test.rs`: jql_test
+  - `exec/reader.rs`: Reader
+  - `exec/residue.rs`: residue_text
+  - `exec/stop.rs`: Res
+  - `exec/test.rs`: Test
+  - `ir/canon.rs`: (the module)
+  - `ir/mod.rs`: Node, T_CMP, T_ISSUE, T_JQL
+  - `jql/mod.rs`: (the module)
+- **exec/cond_compare.rs**
+  - `exec/black_box.rs`: black_box
+  - `exec/context.rs`: Cx
+  - `exec/names.rs`: ambiguous
+  - `exec/reader.rs`: Reader
+  - `exec/stop.rs`: Res
+  - `exec/template.rs`: template
+  - `exec/test.rs`: Test
+  - `exec/tpl.rs`: Tpl
+  - `ir/canon.rs`: (the module)
+  - `ir/mod.rs`: Node
+- **exec/cond_issue.rs**
+  - `exec/black_box.rs`: black_box
+  - `exec/context.rs`: Cx
+  - `exec/names.rs`: field_ref, ns_of, single_valued
+  - `exec/reader.rs`: Reader
+  - `exec/stop.rs`: Res
+  - `exec/test.rs`: Null, Test
+  - `exec/values.rs`: val_test
+  - `ir/canon.rs`: (the module)
+  - `ir/mod.rs`: Node
+  - `jql/mod.rs`: (the module)
+- **exec/context.rs**
+  - `ir/canon.rs`: (the module)
+  - `ir/mod.rs`: Rule, T_ISSUE
+- **exec/describe.rs**
+  - `exec/reader.rs`: Reader
+  - `exec/sem.rs`: Sem
+- **exec/domains.rs**
+  - `exec/names.rs`: ambiguous
+  - `exec/prog.rs`: Prog, Write, X
+  - `exec/stop.rs`: Reason, Res, Stop
+  - `exec/test.rs`: Test
+- **exec/hash.rs** uses no other file
+- **exec/holds.rs**
+  - `exec/describe.rs`: seen_by
+  - `exec/hash.rs`: fnv, mix
+  - `exec/machine.rs`: Machine, World
+  - `exec/names.rs`: NS
+  - `exec/reader.rs`: Reader
+  - `exec/test.rs`: Null, OTHER, SEP, Test
+  - `exec/tpl.rs`: Tpl
+  - `jql/mod.rs`: (the module)
+- **exec/jql_test.rs**
+  - `exec/context.rs`: Cx
+  - `exec/reader.rs`: Reader
+  - `exec/stop.rs`: Res
+  - `exec/template.rs`: template
+  - `exec/test.rs`: Null, Test
+  - `exec/values.rs`: val_test
+  - `ir/mod.rs`: Node
+  - `jql/mod.rs`: (the module), Jql
+- **exec/machine.rs**
+  - `exec/domains.rs`: Domains
+  - `exec/oracle.rs`: Oracle
+  - `exec/out.rs`: Out
+  - `exec/prog.rs`: Eff, Prog, X
+  - `exec/sem.rs`: Sem
+- **exec/mod.rs** uses no other file
+- **exec/names.rs**
+  - `exec/residue.rs`: others
+  - `jql/mod.rs`: (the module)
+- **exec/oracle.rs** uses no other file
+- **exec/out.rs**
+  - `exec/reader.rs`: Reader
+- **exec/prog.rs**
+  - `exec/hash.rs`: mix
+  - `exec/test.rs`: Test
+  - `exec/tpl.rs`: Tpl
+- **exec/read.rs**
+  - `exec/describe.rs`: seen_by
+  - `exec/hash.rs`: fnv, mix
+  - `exec/machine.rs`: Machine, World
+  - `exec/out.rs`: Fact
+  - `exec/reader.rs`: Reader
+  - `exec/test.rs`: Null, OTHER, SEP
+  - `exec/tpl.rs`: Tpl
+- **exec/reader.rs** uses no other file
+- **exec/residue.rs**
+  - `exec/action.rs`: role_of
+  - `exec/context.rs`: Base
+  - `exec/prog.rs`: Role
+  - `ir/canon.rs`: (the module)
+  - `ir/mod.rs`: Kind, Node, T_CMP, T_ISSUE, T_REFETCH
+- **exec/run_act.rs**
+  - `exec/hash.rs`: mix
+  - `exec/machine.rs`: Machine, World
+  - `exec/names.rs`: NS
+  - `exec/prog.rs`: Role, Write, X
+  - `exec/reader.rs`: Reader
+  - `exec/tpl.rs`: Tpl
+- **exec/run_branch.rs**
+  - `exec/hash.rs`: mix
+  - `exec/machine.rs`: Machine, World
+  - `exec/prog.rs`: X, body_hash
+  - `exec/reader.rs`: Reader
+- **exec/run_paths.rs**
+  - `exec/hash.rs`: mix
+  - `exec/machine.rs`: Flow, Machine, World
+  - `exec/prog.rs`: Path
+- **exec/sem.rs**
+  - `exec/prog.rs`: Prog, Role, X
+  - `exec/tpl.rs`: Tpl
+- **exec/stop.rs** uses no other file
+- **exec/template.rs**
+  - `exec/context.rs`: Cx
+  - `exec/hash.rs`: fnv
+  - `exec/stop.rs`: Reason, Res, Stop
+  - `exec/tpl.rs`: Tpl
+  - `ir/mod.rs`: Node
+- **exec/test.rs**
+  - `exec/reader.rs`: Reader
+  - `exec/tpl.rs`: Tpl
+- **exec/tpl.rs** uses no other file
+- **exec/values.rs**
+  - `exec/reader.rs`: Reader
+  - `exec/test.rs`: Null, Test
+- **ir/canon.rs** uses no other file
+- **ir/keys.rs** uses no other file
+- **ir/kind.rs** uses no other file
+- **ir/mod.rs** uses no other file
+- **ir/node.rs**
+  - `ir/kind.rs`: Kind, T_IF, T_IFBLOCK
+- **ir/node_access.rs**
+  - `ir/canon.rs`: canon
+  - `ir/keys.rs`: PLUMBING
+  - `ir/node.rs`: Node, READ, Slot
+- **ir/rule.rs**
+  - `ir/kind.rs`: Kind
+  - `ir/node.rs`: Node
+- **ir/triggers.rs** uses no other file
+- **jql/clause.rs**
+  - `jql/fields.rs`: SINGLE, is_empty_word, no_value, norm_field
+  - `jql/lex.rs`: Tok
+  - `jql/parser.rs`: P
+  - `jql/tree.rs`: Jql
+- **jql/fields.rs** uses no other file
+- **jql/lex.rs** uses no other file
+- **jql/mod.rs** uses no other file
+- **jql/operand.rs**
+  - `jql/lex.rs`: Tok
+  - `jql/parser.rs`: P
+- **jql/operator.rs**
+  - `jql/lex.rs`: Tok
+  - `jql/parser.rs`: P
+- **jql/parser.rs**
+  - `jql/lex.rs`: Tok, lex
+  - `jql/spaces.rs`: squeeze
+  - `jql/tree.rs`: Jql
+- **jql/safe.rs**
+  - `jql/lex.rs`: lex
+  - `jql/parser.rs`: P
+- **jql/spaces.rs** uses no other file
+- **jql/tests.rs**
+  - `jql/mod.rs`: (everything)
+- **jql/tree.rs** uses no other file
 - **lib.rs** uses no other file
-- **mutate.rs**
-  - `exec.rs`: action_steps
-  - `ir.rs`: (everything)
-  - `rewrite.rs`: sequences
-- **rewrite.rs**
-  - `exec.rs`: (the module)
-  - `ir.rs`: (everything)
-  - `jql.rs`: (the module)
-  - `verify.rs`: BRANCH_ITEMS, EDITS_OK, FRESH_INDEX, FUEL, NO_EDIT, PathCost, TRIGGER_DATA, Verdict, leaves, verify, verify_within
-- **verify.rs**
-  - `exec.rs`: (everything)
-  - `ir.rs`: (everything)
+- **mutate/edit.rs**
+  - `ir/mod.rs`: Node, T_CMP, T_ISSUE, T_JQL
+- **mutate/fields.rs**
+  - `mutate/mutants.rs`: Mutant
+- **mutate/mod.rs** uses no other file
+- **mutate/mutants.rs**
+  - `exec/mod.rs`: action_steps
+  - `ir/mod.rs`: Kind, Node, Rule
+  - `mutate/edit.rs`: flip, relit
+  - `mutate/paths.rs`: paths
+  - `rewrite/mod.rs`: seq_mut, sequences
+- **mutate/paths.rs**
+  - `ir/mod.rs`: Node, Rule
+  - `mutate/edit.rs`: flip
+  - `rewrite/mod.rs`: seq_mut
+- **rewrite/diff.rs**
+  - `ir/canon.rs`: (the module)
+  - `ir/mod.rs`: Node, Rule
+  - `rewrite/report.rs`: Diff
+- **rewrite/drop.rs**
+  - `ir/mod.rs`: Kind, Rule
+  - `rewrite/report.rs`: DROP
+  - `rewrite/sites.rs`: Cand, Path, at, seq, seq_mut
+  - `verify/mod.rs`: NO_EDIT
+- **rewrite/flatten.rs**
+  - `ir/mod.rs`: Kind, Node, Rule
+  - `rewrite/report.rs`: FLATTEN, Skipped
+  - `rewrite/sites.rs`: Cand, Path, at, seq, seq_mut, skip
+- **rewrite/lift.rs**
+  - `ir/mod.rs`: EXTENDED, Kind, OBSERVED, Rule, T_ISSUE, T_JQL
+  - `rewrite/report.rs`: LIFT, Skipped
+  - `rewrite/sites.rs`: Cand, at, skip
+  - `rewrite/text.rs`: text
+  - `verify/mod.rs`: TRIGGER_DATA
+- **rewrite/merge_edits.rs**
+  - `ir/canon.rs`: (the module)
+  - `ir/mod.rs`: Kind, Node, Rule, T_EDIT
+  - `rewrite/report.rs`: MERGE_EDITS, Skipped
+  - `rewrite/sites.rs`: Cand, Path, at, seq, seq_mut, skip
+  - `verify/mod.rs`: EDITS_OK, NO_EDIT
+- **rewrite/merge_jql.rs**
+  - `ir/mod.rs`: Kind, Node, Rule
+  - `rewrite/report.rs`: MERGE_JQL, Skipped
+  - `rewrite/sites.rs`: Cand, Path, at, seq, seq_mut, skip
+  - `rewrite/text.rs`: is_jql, jql_node, to_jql
+  - `verify/mod.rs`: FRESH_INDEX, NO_EDIT
+- **rewrite/mod.rs** uses no other file
+- **rewrite/optimize.rs**
+  - `exec/mod.rs`: (the module)
+  - `ir/mod.rs`: Rule
+  - `rewrite/diff.rs`: diff
+  - `rewrite/drop.rs`: drop_redundant
+  - `rewrite/flatten.rs`: flatten
+  - `rewrite/lift.rs`: lift
+  - `rewrite/merge_edits.rs`: merge_edits
+  - `rewrite/merge_jql.rs`: merge_jql
+  - `rewrite/push.rs`: push_to_branch
+  - `rewrite/push_trigger.rs`: push_to_trigger
+  - `rewrite/report.rs`: Applied, DROP, Diff, Profile, Refused, Report, Skipped
+  - `rewrite/sites.rs`: Cand, sequences
+  - `verify/mod.rs`: FUEL, Verdict, leaves, verify, verify_within
+- **rewrite/push.rs**
+  - `exec/mod.rs`: (the module)
+  - `ir/mod.rs`: Kind, Rule, T_RELATED
+  - `jql/mod.rs`: (the module)
+  - `rewrite/report.rs`: PUSH, Skipped
+  - `rewrite/sites.rs`: Cand, Path, at, seq, seq_mut, skip
+  - `rewrite/text.rs`: plain_jql
+  - `verify/mod.rs`: BRANCH_ITEMS, FRESH_INDEX
+- **rewrite/push_trigger.rs**
+  - `exec/mod.rs`: (the module)
+  - `ir/mod.rs`: Kind, Rule
+  - `jql/mod.rs`: (the module)
+  - `rewrite/report.rs`: PUSH, Skipped
+  - `rewrite/sites.rs`: Cand, skip
+  - `rewrite/text.rs`: plain_jql
+  - `verify/mod.rs`: BRANCH_ITEMS
+- **rewrite/report.rs**
+  - `verify/mod.rs`: PathCost, Verdict
+- **rewrite/sites.rs**
+  - `ir/mod.rs`: Kind, Node, Rule
+  - `rewrite/report.rs`: Skipped
+- **rewrite/text.rs**
+  - `ir/canon.rs`: (the module)
+  - `ir/mod.rs`: Node, T_ISSUE, T_JQL
+  - `jql/mod.rs`: (the module)
+- **verify/assumptions.rs**
+  - `exec/mod.rs`: Prog
+  - `verify/limits.rs`: BRANCH_ITEMS, EDITS_OK, NO_EDIT, TRIGGER_DATA
+  - `verify/shape.rs`: Shape, atoms, go
+- **verify/case.rs**
+  - `exec/mod.rs`: Choice, Domains, Fact, Machine, Oracle, Out, Prog, SEP, Sem
+  - `verify/verdict.rs`: Given
+- **verify/check.rs**
+  - `exec/mod.rs`: Domains, Prog, Reason, Sem
+  - `verify/assumptions.rs`: assumptions
+  - `verify/case.rs`: Hidden
+  - `verify/limits.rs`: STATE_CAP
+  - `verify/path_cost.rs`: PathCost
+  - `verify/sweep.rs`: Miss, sweep
+  - `verify/verdict.rs`: Verdict, Witness, unknown
+- **verify/cost.rs**
+  - `exec/compile.rs`: (the module)
+  - `exec/mod.rs`: Domains, Machine, Oracle, Reason, Sem, Stop
+  - `ir/mod.rs`: Rule
+  - `verify/happy.rs`: happy
+  - `verify/limits.rs`: FUEL, STATE_CAP
+  - `verify/path_cost.rs`: PathCost, path_cost
+- **verify/happy.rs**
+  - `exec/mod.rs`: Prog, X
+- **verify/limits.rs** uses no other file
+- **verify/mod.rs** uses no other file
+- **verify/pair.rs**
+  - `exec/mod.rs`: Base, Ctx, Cx, Prog, Reason, Stop, compile_with
+  - `ir/canon.rs`: (the module)
+  - `ir/mod.rs`: Node, Rule
+  - `verify/check.rs`: CLASH, check
+  - `verify/limits.rs`: FUEL, leaves
+  - `verify/renamed.rs`: renamed_like
+  - `verify/scope.rs`: odd_one, scope_change
+  - `verify/verdict.rs`: Verdict, unknown
+- **verify/path_cost.rs**
+  - `exec/mod.rs`: Out
+- **verify/renamed.rs** uses no other file
+- **verify/scope.rs**
+  - `exec/mod.rs`: Base
+  - `exec/residue.rs`: (the module)
+  - `ir/canon.rs`: (the module)
+  - `ir/mod.rs`: NEUTRAL, Rule
+- **verify/shape.rs**
+  - `exec/mod.rs`: Test, X
+- **verify/sweep.rs**
+  - `exec/mod.rs`: Domains, Machine, Oracle, Prog, Sem
+  - `verify/case.rs`: Case, Hidden, explain
+  - `verify/limits.rs`: LEAVES, STATE_CAP, leaves
+  - `verify/path_cost.rs`: PathCost, path_cost
+- **verify/verdict.rs**
+  - `exec/mod.rs`: Reason, Stop
+  - `verify/path_cost.rs`: PathCost
 
 Generated code is not read: `src/engine/asm.js` and `src/engine/wasm-bytes.js`.

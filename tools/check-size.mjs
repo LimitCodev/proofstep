@@ -6,22 +6,10 @@ import { fileURLToPath } from 'node:url';
 
 const LIMIT = 100;
 const CODE = /\.(ts|tsx|js|mjs|cjs|rs|css|py|sh)$/;
-const GENERATED = 'generated from engine/ by npm run engine', PENDING = 'pending: to be split';
+const GENERATED = 'generated from engine/ by npm run engine';
 /** Files allowed over the limit, each with its reason. This list may only shrink: an entry that is not needed fails too. */
 const EXCEPTIONS = {
   'src/engine/asm.js': GENERATED,
-  'engine/src/api.rs': PENDING,
-  'engine/src/exec.rs': PENDING,
-  'engine/src/ir.rs': PENDING,
-  'engine/src/jql.rs': PENDING,
-  'engine/src/mutate.rs': PENDING,
-  'engine/src/rewrite.rs': PENDING,
-  'engine/src/verify.rs': PENDING,
-  'engine/tests/cost_vectors.rs': PENDING,
-  'engine/tests/false_proven.rs': PENDING,
-  'engine/tests/holes.rs': PENDING,
-  'engine/tests/validator.rs': PENDING,
-  'engine/tests/verdicts.rs': PENDING,
 };
 
 const lines = (text) => text.split('\n').length - (text.endsWith('\n') ? 1 : 0);

@@ -1,0 +1,20 @@
+//! proves that two versions do the same, or finds a case where they differ.
+mod assumptions;
+mod case;
+mod check;
+mod cost;
+mod happy;
+mod limits;
+mod pair;
+mod path_cost;
+mod renamed;
+mod scope;
+mod shape;
+mod sweep;
+mod verdict;
+pub use cost::{cost, cost_within, Cost};
+pub use limits::{leaves, BRANCH_ITEMS, EDITS_OK, FRESH_INDEX, FUEL, NO_EDIT, STATE_CAP, TRIGGER_DATA};
+pub use pair::{verify, verify_within};
+pub use path_cost::PathCost;
+pub use scope::scope_change;
+pub use verdict::{Given, Verdict, Witness};
