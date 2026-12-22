@@ -123,22 +123,18 @@ modules:
   function:
     - key: resolver
       handler: index.resolver
-      timeoutSeconds: 25
       runtime:
         memoryMB: 1024
     - key: verifyRule
       handler: index.verifyRule
-      timeoutSeconds: 20
       runtime:
         memoryMB: 1024
     - key: explainCost
       handler: index.explainCost
-      timeoutSeconds: 20
       runtime:
         memoryMB: 1024
     - key: optimizeRule
       handler: index.optimizeRule
-      timeoutSeconds: 20
       runtime:
         memoryMB: 1024
 
