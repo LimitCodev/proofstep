@@ -221,6 +221,7 @@ fn sweep(a: &Prog, b: &Prog, d: &Domains, sem: Sem, fuel: u64, quick: bool, rend
     }
 }
 
+const CLASH: &str = "the two versions name a value in different ways, and we can't tell if it is the same one";
 /// Differing cases one check may put into words while it looks for one that is worth showing.
 const RENDERS: usize = 1_000;
 
@@ -271,13 +272,7 @@ fn check(pa: &Prog, pb: &Prog, link: bool, fuel: u64, quick: bool) -> Verdict {
             Some((_, Err(Hidden::Moment))) => {
                 return unknown(Reason::TimeDependent, "", "an action reads work item data at a different moment, and it may have changed")
             }
-            Some((_, Err(Hidden::Clash))) => {
-                return unknown(
-                    Reason::UnsupportedValue,
-                    "",
-                    "the two versions name a value in different ways, and we can't tell if it is the same one",
-                )
-            }
+            Some((_, Err(Hidden::Clash))) => return unknown(Reason::UnsupportedValue, "", CLASH),
         }
     }
     Verdict::Proven { cases, models, assumptions: assumptions(pa, pb), never_costs_more: nm, saves }
@@ -433,6 +428,61 @@ fn odd_one(a: &Rule, b: &Rule, base: &Base) -> Option<(String, String)> {
     miss(&y, &x).or_else(|| miss(&x, &y)).or_else(|| x.into_iter().chain(y).find(|t| t.2 != "schemaVersion")).map(|t| (t.0, t.2))
 }
 
+/// `b` with the names of `a` in the edits that differ only in how they name a field or a value: `priority 1` and
+/// `priority High` may be the same edit. None when there is nothing to rename.
+fn renamed_like(a: &Value, b: &Value) -> Option<Value> {
+    fn edits<'a>(v: &'a mut Value, out: &mut Vec<&'a mut Value>) {
+        match v {
+            Value::Object(o) => {
+                for (k, x) in o.iter_mut() {
+                    match k.as_str() {
+                        "operations" if x.is_array() => out.extend(x.as_array_mut().into_iter().flatten()),
+                        "destinationStatus" if x.is_object() => out.push(x),
+                        _ => edits(x, out),
+                    }
+                }
+            }
+            Value::Array(l) => l.iter_mut().for_each(|x| edits(x, out)),
+            _ => {}
+        }
+    }
+    let alike = |p: &Value, q: &Value| {
+        p == q || matches!((p["type"].as_str(), q["type"].as_str()), (Some("ID"), Some("NAME")) | (Some("NAME"), Some("ID")))
+    };
+    let maybe_same = |p: &Value, q: &Value| {
+        let rest = |v: &Value| {
+            let mut v = v.clone();
+            (v["field"], v["value"]) = (Value::Null, Value::Null);
+            v
+        };
+        if p["field"].is_null() {
+            q["field"].is_null() && alike(p, q)
+        } else {
+            alike(&p["field"], &q["field"]) && alike(&p["value"], &q["value"]) && rest(p) == rest(q)
+        }
+    };
+    let (mut a, mut b) = (a.clone(), b.clone());
+    let (mut x, mut y) = (vec![], vec![]);
+    edits(&mut a, &mut x);
+    edits(&mut b, &mut y);
+    let mut free: Vec<Value> = vec![];
+    for e in x.iter().filter(|e| !y.contains(e)) {
+        if !free.contains(e) {
+            free.push((**e).clone())
+        }
+    }
+    let mut names: Vec<(Value, Value)> = vec![];
+    for e in y.into_iter().filter(|e| !x.contains(e)) {
+        if let Some((_, new)) = names.iter().find(|(old, _)| old == e) {
+            *e = new.clone()
+        } else if let Some(i) = free.iter().position(|f| maybe_same(f, e)) {
+            names.push((e.clone(), free.remove(i)));
+            *e = names[names.len() - 1].1.clone()
+        }
+    }
+    (!names.is_empty()).then_some(b)
+}
+
 /// Compares two exported rules (raw JSON, re-parsed here so that printing bugs are caught too).
 pub fn verify(a: &Value, b: &Value, ctx: impl Into<Ctx>) -> Verdict {
     verify_within(a, b, ctx.into(), FUEL)
@@ -484,13 +534,18 @@ pub fn verify_within(a: &Value, b: &Value, ctx: Ctx, budget: u64) -> Verdict {
         });
         v
     });
-    if volatile && !matches!(lax, Verdict::Unknown { .. }) {
-        return match run(false, true) {
-            Verdict::Proven { .. } => unknown(
-                Reason::TimeDependent,
-                "",
-                "both versions read the current time, a random number or a new id, and may read different values",
-            ),
+    let lax = if volatile && !matches!(lax, Verdict::Unknown { .. }) { run(false, true) } else { lax };
+    if lax.proven() {
+        return unknown(
+            Reason::TimeDependent,
+            "",
+            "both versions read the current time, a random number or a new id, and may read different values",
+        );
+    }
+    // 4. a counterexample must not depend on two names being different things
+    if let (Verdict::Refuted { .. }, Some(same_names)) = (&lax, renamed_like(a, b)) {
+        return match verify_within(a, &same_names, ctx, fuel.saturating_sub(leaves())) {
+            Verdict::Proven { .. } => unknown(Reason::UnsupportedValue, "", CLASH),
             v => v,
         };
     }
