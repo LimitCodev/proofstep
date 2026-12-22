@@ -1,0 +1,23 @@
+# The same script a contributor runs locally. CI never deploys: no Forge token lives here.
+name: ci
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  engine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain from engine/rust-toolchain.toml
+        working-directory: engine
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: engine }
+      - run: ../scripts/check.sh engine
+        working-directory: engine
