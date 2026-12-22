@@ -8,7 +8,9 @@ export type Parsed =
   | { ok: true; root: Obj; rules: RuleJson[]; shape: 'export' | 'api' | 'rule' }
   | { ok: false; code: 'NOT_JSON' | 'NOT_AN_AUTOMATION_EXPORT' };
 
-const SECRET_KEY = /^(webhookToken|webhookUrl|url|token|secret|password|apiKey|accessToken|authToken)$/i;
+/** Tested on the key without `_`, `-` or spaces. Hiding too much is harmless: the engine only compares these texts. */
+const SECRET_KEY = /(token|secret|passw(or)?d|passphrase|apikey|privatekey|accesskey|authorization|credentials?|url)$/i;
+const isSecretKey = (k: string): boolean => SECRET_KEY.test(k.replace(/[_\-\s]/g, ''));
 const SAFE_HEADER = /^(content-type|accept|accept-language|user-agent)$/i;
 const SMART = /\{\{[^{}]*\}\}/g;
 const isObj = (x: unknown): x is Obj => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -60,8 +62,10 @@ export const quietSite = (rules: RuleJson[]): boolean => rules.length > 0 && rul
 /** Tokens inside free text. The first alternative eats smart values, so they always stay visible. */
 const TOKEN = new RegExp([
   String.raw`(?<keep>\{\{[^{}]*\}\}|~hidden:\d+~)`,
-  String.raw`(?<bearer>\b(?:Bearer|Basic)\s+)(?!~hidden:)(?=\S*\d)[\w.~+/=-]{6,}`,
-  String.raw`(?<assign>(?:[\w-]*(?:token|secret|password|passwd|api[_-]?key)["']?\s*[:=]\s*["']?|\bkey=(?![A-Z][A-Z0-9_]*-\d+(?![\w-]))))(?!~hidden:)[^\s"'&<>{},;()]{6,}`,
+  String.raw`(?<auth>\bauthorization["']?\s*[:=]\s*["']?(?:(?:Bearer|Basic|Token|Digest)\s+)?)(?!~hidden:)[^\s"'&<>{},;()]+`,
+  String.raw`(?<bearer>\b(?:Bearer|Basic)\s+)(?!~hidden:)(?:(?=\S*\d)[\w.~+/=-]{6,}|[\w.~+/=-]{16,}|[\w+/]{6,}={1,2})`,
+  String.raw`(?<userinfo>\bhttps?:\/\/)(?!~hidden:)[^\s/@"'<>{}]+(?=@)`,
+  String.raw`(?<assign>(?:[\w-]*(?:token|secret|password|passwd|passphrase|(?:api|private|access)[_-]?key)["']?\s*[:=]\s*["']?|\bkey=(?![A-Z][A-Z0-9_]*-\d+(?![\w-]))))(?!~hidden:)[^\s"'&<>{},;()]{3,}`,
   String.raw`\bAT(?:ATT|CTT|STT)[\w=.-]{8,}`,
   String.raw`\b(?:gh[pousr]_|github_pat_|glpat-|xox[abprs]-|sk-)[\w-]{12,}`,
   String.raw`\beyJ[\w-]+\.[\w-]+\.[\w-]*`,
@@ -70,18 +74,20 @@ const TOKEN = new RegExp([
 const MARK = /~hidden:\d+~(?:\{\{[^{}]*\}\})*/g;
 export class Vault {
   #to = new Map<string, string>(); #back = new Map<string, string>();
+  /** Rule text is untrusted: with a guessable mark, a URL that says `~hidden:1~` would equal the first real secret and look unchanged. */
+  #nonce = Array.from(crypto.getRandomValues(new Uint32Array(2)), (n) => String(n).padStart(10, '0')).join('');
   hide(s: string): string {
     if (this.#back.has(s)) return s; // already went through this vault
     const known = this.#to.get(s); if (known) return known;
-    const m = `~hidden:${this.#to.size + 1}~${(s.match(SMART) ?? []).join('')}`; // smart values stay visible: they are data dependencies
+    const m = `~hidden:${this.#nonce}${this.#to.size + 1}~${(s.match(SMART) ?? []).join('')}`; // smart values stay visible: they are data dependencies
     this.#to.set(s, m); this.#back.set(m, s); return m;
   }
   /** Tokens written inside a comment or a body: hides only the token. */
   hideTokens(s: string): string {
     return s.replace(TOKEN, (hit: string, ...rest: unknown[]) => {
-      const g = rest[rest.length - 1] as { keep?: string; bearer?: string; assign?: string };
+      const g = rest[rest.length - 1] as { keep?: string; auth?: string; bearer?: string; userinfo?: string; assign?: string };
       if (g.keep) return hit;
-      const lead = g.bearer ?? g.assign ?? '';
+      const lead = g.auth ?? g.bearer ?? g.userinfo ?? g.assign ?? '';
       return lead + this.hide(hit.slice(lead.length));
     });
   }
@@ -89,7 +95,7 @@ export class Vault {
   #walk(v: unknown, key: string, parent: Obj | null, inHeaders: boolean): unknown {
     if (typeof v === 'string') {
       const header = key === 'value' && !!parent && typeof parent.name === 'string' && (inHeaders || 'id' in parent) && !SAFE_HEADER.test(parent.name);
-      return v && (SECRET_KEY.test(key) || header) ? this.hide(v) : this.hideTokens(v);
+      return v && (isSecretKey(key) || header) ? this.hide(v) : this.hideTokens(v);
     }
     if (Array.isArray(v)) return v.map((x) => this.#walk(x, key, parent, inHeaders || /headers$/i.test(key)));
     if (isObj(v)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, this.#walk(x, k, v, inHeaders)]));
