@@ -81,10 +81,10 @@ export function replay(before: Logic, after: Logic, w: Witness, quietSite: boole
 }
 
 // ---------- costs ----------
-const total = (x: Outcome) => x.steps.base + x.steps.items.reduce((p, q) => p + q, 0);
+const total = (x: Outcome) => x.steps.base + x.steps.items.flat().reduce((p, q) => p + q, 0);
 const within = (c: Cost, x: Outcome): boolean => {
-  const n = x.steps.items.length;
-  return total(x) === 0 ? c.free : total(x) >= c.cheapest.base + c.cheapest.perItem * n && total(x) <= c.dearest.base + c.dearest.perItem * n;
+  const n = x.steps.items.map((l) => l.length);     // with two branches, `perItem` adds one item of each
+  return total(x) === 0 ? c.free : total(x) >= c.cheapest.base + c.cheapest.perItem * (n.length ? Math.min(...n) : 0) && total(x) <= c.dearest.base + c.dearest.perItem * Math.max(0, ...n);
 };
 
 // ---------- a smaller repro ----------

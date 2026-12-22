@@ -1,6 +1,6 @@
 // evidence/generate.ts - seeded rules, tempting edits of them, and concrete worlds to run them in.
 import type { Json, Logic, Node } from '../shared/contracts';
-import { fieldId, KNOWN, parseJql, type Fields, type Item, type Option, type World } from './interpreter';
+import { fieldId, KNOWN, NEVER_EMPTY, parseJql, type Fields, type Item, type Option, type World } from './interpreter';
 
 /** mulberry32: small, seeded and good enough to pick test cases. */
 export class Rng {
@@ -203,8 +203,8 @@ export function makeWorld(v: Vocabulary, seed: number): World {
       if (free.length && r.chance(0.5)) r.pick(free)[slot] = l.text; else all.push({ id: `?${all.length}`, name: `?name ${all.length}`, [slot]: l.text });
     }
   }
-  for (const id of new Set([...KNOWN.filter((k) => ['priority', 'status', 'resolution', 'issuetype', 'project', 'duedate'].includes(k)), ...Object.keys(w.options)])) (w.options[id] ??= []).push({ id: `?other ${id}`, name: `?another ${id}` });
-  const empty = r.pick([0.1, 0.3]), fields = (): Fields => Object.fromEntries(Object.entries(w.options).map(([id, o]) => [id, !['project', 'issuetype', 'status'].includes(id) && r.chance(empty) ? [] : [r.pick(o)]]));
+  for (const id of new Set([...KNOWN.filter((k) => ['priority', 'resolution', 'duedate', ...NEVER_EMPTY].includes(k)), ...Object.keys(w.options)])) (w.options[id] ??= []).push({ id: `?other ${id}`, name: `?another ${id}` });
+  const empty = r.pick([0.1, 0.3]), fields = (): Fields => Object.fromEntries(Object.entries(w.options).map(([id, o]) => [id, !NEVER_EMPTY.includes(id) && r.chance(empty) ? [] : [r.pick(o)]]));
   const item = (key: string): Item => { const f = fields(); return { key, fields: f, index: r.chance(0.5) ? { ...f } : { ...f, ...Object.fromEntries(Object.entries(fields()).filter(() => r.chance(0.4))) } }; };
   w.trigger = item('T-1');
   for (let i = r.pick([0, 1, 2, 3, 4]); i > 0; i--) w.items.push(item(`B-${i}`));

@@ -27,7 +27,7 @@ export interface World {
   forced?: Record<string, boolean>;              // truth of conditions this interpreter cannot read, by jqlText()
 }
 export interface Effect { item: string; what: string; detail: string }
-export interface Outcome { effects: Effect[]; log: string[]; steps: { base: number; items: number[]; blockwise: number } }
+export interface Outcome { effects: Effect[]; log: string[]; steps: { base: number; items: number[][]; blockwise: number } }   // items: one list per branch
 export type Result = Outcome | { unsupported: string };
 
 export class Unsupported extends Error {}
@@ -47,6 +47,8 @@ export const canon = (v: unknown): string => Array.isArray(v) ? `[${v.map(canon)
 const SYSTEM: Record<string, string> = { type: 'issuetype', 'issue type': 'issuetype', 'work type': 'issuetype', 'due date': 'duedate', due: 'duedate', 'fix versions': 'fixversions', fixversion: 'fixversions', component: 'components' };
 export const KNOWN = ['project', 'issuetype', 'status', 'priority', 'resolution', 'assignee', 'reporter', 'summary', 'description', 'duedate', 'labels', 'components', 'fixversions'];
 const TEXT = ['summary', 'description', 'duedate'];
+/** Every work item has these. */
+export const NEVER_EMPTY = ['project', 'issuetype', 'status'];
 const MULTI = ['labels', 'components', 'fixversions'];
 /** Field id for a reference by id or by name; undefined when this site has no such field. */
 export function fieldId(w: World, ref: string): string | undefined {
@@ -117,7 +119,7 @@ export function run(rule: Logic, world: World, reading: Reading): Result {
 class Run {
   private effects: Effect[] = []; private log: string[] = [];
   private past = 1; private beforeLast = 1;      // hash of everything done so far, with and without the last effect
-  private base = 0; private perItem: number[] = []; private block = 0; private acted = false;
+  private base = 0; private perItem: number[][] = []; private block = 0; private acted = false;
   private later: (() => void)[] = [];
   private store = new Map<Item, Fields>();       // what Jira really holds now
   constructor(private w: World, private r: Reading) {}
@@ -183,7 +185,8 @@ class Run {
       items = this.w.items.filter((i) => this.chance(0.5, kind, canon(v.linkTypes), i.key)).slice(0, kind === 'parent' || kind === 'epic' ? 1 : 9);
     } else return no(`branch over ${kind}`);
     const vars = new Map(f.vars);
-    const body = () => { for (const i of items) { const steps = [0]; this.stops(() => this.all(n.children ?? [], this.flow(i, vars, steps), false)); this.perItem.push(steps[0]); } };
+    const bill: number[] = []; this.perItem.push(bill);
+    const body = () => { for (const i of items) { const steps = [0]; this.stops(() => this.all(n.children ?? [], this.flow(i, vars, steps), false)); bill.push(steps[0]); } };
     if (this.r.branch === 'inline') body(); else this.later.push(body);
   }
 
@@ -329,7 +332,7 @@ class Run {
     const ids = Object.keys(item.fields), id = ids[hash(this.w.seed, 'which', this.past) % ids.length];
     this.now(item)[id] = this.pick(id, this.past);
   }
-  private pick(id: string, salt: string | number): Option[] { const all = this.w.options[id] ?? [], k = hash(this.w.seed, 'pick', id, salt) % (all.length + 1); return k < all.length ? [all[k]] : []; }
+  private pick(id: string, salt: string | number): Option[] { const all = this.w.options[id] ?? [], k = hash(this.w.seed, 'pick', id, salt) % (all.length + (NEVER_EMPTY.includes(id) ? 0 : 1)); return k < all.length ? [all[k]] : []; }
   private option(id: string, how: string, text: string): Option {
     return this.w.options[id]?.find((o) => matches(o, how, text, { ignoreCase: false } as Reading)) ?? (TEXT.includes(id) ? { id: text, name: text } : { id: how === 'ID' ? text : `new:${text}`, name: text });
   }
