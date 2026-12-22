@@ -7,26 +7,43 @@ Which file uses which file, and the names it takes from it. Written by `node too
 - **App.tsx**
   - `fixtures/sample-export.json`: (default)
   - `shared/envelope.ts`: Vault
-  - `Check.tsx`: Check, Sides, emptySide
+  - `Check.tsx`: Check
   - `Results.tsx`: Results
   - `Start.tsx`: Start
   - `copy/start.ts`: start
   - `read.ts`: File_, readText
+  - `sides.ts`: Sides, emptySide
 - **Check.tsx**
   - `fixtures/tempting-rewrite.json`: (default)
-  - `shared/contracts.ts`: Cost, Logic, Node, Proof
-  - `shared/envelope.ts`: RuleJson, Vault, toLogic
+  - `shared/contracts.ts`: Cost, Node
+  - `shared/envelope.ts`: RuleJson, Vault
+  - `CheckPanel.tsx`: Panel
+  - `CheckVerdict.tsx`: Failed, State, Verdict
   - `api.ts`: CallFailed, call
   - `copy/check.ts`: check
-  - `copy/files.ts`: FILE_ERROR
   - `copy/proof.ts`: VERDICT
-  - `flow.ts`: Checked, checkPair
-  - `read.ts`: FileError, Read, Source, pretty, readFile, readText, sameName
-  - `ui/basics.tsx`: Button, FileButton, Notice, Status, StatusMark, Technical, Title
-  - `ui/proof.tsx`: Assumptions, Counterexample
+  - `edits.ts`: edits, fixTempting
+  - `flow.ts`: checkPair
+  - `read.ts`: pretty
+  - `sides.ts`: Sides, emptySide, load, pickRule, useRule
+  - `ui/basics.tsx`: Button, StatusMark, Title
   - `ui/steps.tsx`: Steps, useSteps
   - `words/steps.ts`: steps
-  - `words/summary.ts`: cost, why
+  - `words/summary.ts`: cost
+- **CheckPanel.tsx**
+  - `copy/check.ts`: check
+  - `copy/files.ts`: FILE_ERROR
+  - `read.ts`: Read, Source, readFile, readText
+  - `sides.ts`: Key, Side, emptySide
+  - `ui/basics.tsx`: Button, FileButton, StatusMark
+- **CheckVerdict.tsx**
+  - `shared/contracts.ts`: Proof
+  - `copy/check.ts`: check
+  - `copy/proof.ts`: VERDICT
+  - `flow.ts`: Checked
+  - `ui/basics.tsx`: Button, Notice, Status, StatusMark, Technical
+  - `ui/proof.tsx`: Assumptions, Counterexample
+  - `words/summary.ts`: why
 - **Results.tsx**
   - `shared/contracts.ts`: RuleResult
   - `shared/envelope.ts`: Vault
@@ -76,6 +93,9 @@ Which file uses which file, and the names it takes from it. Written by `node too
 - **copy/words.ts**
   - `copy/count.ts`: n
 - **dev/adapter.ts** uses no other file
+- **edits.ts**
+  - `shared/contracts.ts`: Node
+  - `shared/envelope.ts`: RuleJson
 - **final.ts**
   - `shared/contracts.ts`: Logic
   - `shared/envelope.ts`: Parsed, RuleJson, Vault, fromLogic, pair, wrap
@@ -93,6 +113,10 @@ Which file uses which file, and the names it takes from it. Written by `node too
 - **read.ts**
   - `shared/contracts.ts`: LIMITS
   - `shared/envelope.ts`: Parsed, RuleJson, isRule, parseExport
+- **sides.ts**
+  - `shared/contracts.ts`: Logic
+  - `shared/envelope.ts`: RuleJson, Vault, toLogic
+  - `read.ts`: FileError, Read, Source, pretty, readText, sameName
 - **styles.css** uses no other file
 - **ui/basics.tsx**
   - `shared/contracts.ts`: Outcome

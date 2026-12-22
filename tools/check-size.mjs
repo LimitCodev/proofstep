@@ -25,7 +25,6 @@ const EXCEPTIONS = {
   'shared/contracts.ts': PENDING,
   'shared/envelope.ts': PENDING,
   'src/actions.ts': PENDING,
-  'static/app/src/Check.tsx': PENDING,
   'static/app/src/Results.tsx': PENDING,
   'static/app/tests/check.test.tsx': PENDING,
   'static/app/tests/results.test.tsx': PENDING,

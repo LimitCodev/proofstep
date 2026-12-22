@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { toLogic } from '../../../shared/envelope';
-import { edits } from '../src/Check';
+import { edits } from '../src/edits';
 import { calls, invoke, jsonFile, open, real, sample, tempting } from './helpers';
 
 const left = () => screen.getByRole('region', { name: 'Original' }), right = () => screen.getByRole('region', { name: 'Rewrite' });
