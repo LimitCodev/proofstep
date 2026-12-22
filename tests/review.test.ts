@@ -40,7 +40,7 @@ test('loops need the same event, status or field, and "Allow rule trigger"', () 
 });
 test('the other checks, also inside a branch, and the most serious first', () => {
   const inside = { ...node('5', 'BRANCH', 'jira.issue.related', {}), children: [hook('6', 'https://example.com/x'), node('7', 'ACTION', 'jira.issue.delete.comment', {})] };
-  assert.deepEqual(codes({ ...quiet(inside), notifyOnError: 'NEVER', trigger: node('1', 'TRIGGER', 'jira.incoming.webhook', {}) as RuleJson['trigger'] }),
+  assert.deepEqual(codes({ ...quiet(inside), notifyOnError: 'NEVER', trigger: node('1', 'TRIGGER', 'jira.incoming.webhook', { webhookToken: 'given-by-jira' }) as RuleJson['trigger'] }),
     ['DELETES_DATA', 'SILENT_FAILURE', 'OPEN_ENTRY_POINT', 'SENDS_DATA_OUT']);
 });
 test('only new risks count as added', () => {

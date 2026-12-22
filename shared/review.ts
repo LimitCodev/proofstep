@@ -43,7 +43,7 @@ export function review(rule: RuleJson): Finding[] {
   for (const n of all) {
     const type = String(n.type ?? ''), v = isObj(n.value) ? n.value : {};
     const add = (code: FindingCode) => out.push({ code, id: String(n.id ?? ''), type });
-    if (holdsSecret(n.value)) add('SECRET_IN_TEXT');
+    if (type !== 'jira.incoming.webhook' && holdsSecret(n.value)) add('SECRET_IN_TEXT'); // Jira itself puts the token of an incoming webhook there
     if (n.component === 'ACTION' && /^rovo\./.test(type)) {
       if (smart(v).some((s) => OUTSIDE.test(s))) add('UNTRUSTED_TEXT_TO_AI');
       if (v.allowAgentToExecuteActions === true) add('AI_CAN_ACT');
