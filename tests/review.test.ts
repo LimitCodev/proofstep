@@ -59,7 +59,7 @@ test('outside text is followed through a variable, and a count or a status is no
   const hit = (...c: Parameters<typeof made>) => codes(quiet(...c)).includes('UNTRUSTED_TEXT_TO_AI');
   assert.ok(hit(v('txt', '{{issue.description}}'), agent('Do {{txt}}'))); assert.ok(hit(v('a', '{{issue.summary}}'), v('b', '{{a}}'), agent('{{b.trim()}}')));
   assert.ok(!hit(v('key', '{{issue.description}}'), agent('{{issue.key}}'))); assert.ok(!hit(agent('{{txt}}'), v('txt', '{{issue.description}}')));
-  for (const n of ['Texto útil', 'a.b', 'x (1)', 'cafe\u0301']) assert.ok(hit(v(n, '{{issue.description}}'), agent(`Do {{${n}}}`)), n);
+  for (const n of ['Résumé text', 'a.b', 'x (1)', 'cafe\u0301']) assert.ok(hit(v(n, '{{issue.description}}'), agent(`Do {{${n}}}`)), n);
   for (const s of ['{{webhookData.status}}', '{{webResponse.body.status}}', '{{webhookData.comments.size}}', '{{pullRequest.title}}', '{{commit.message}}', '{{lookupIssues}}']) assert.ok(hit(agent(s)), s);
   for (const s of ['{{issue.comments.size}}', '{{issue.description.length}}', '{{webhookResponse.status}}']) assert.ok(!hit(agent(s)), s);
 });
