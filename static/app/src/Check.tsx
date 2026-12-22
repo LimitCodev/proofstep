@@ -133,7 +133,7 @@ function Panel({ k, side, read, asked, onChange, onToggle, onSource, onPick, onC
     : read && !read.ok ? (read.code === 'NOT_JSON' ? T.badJson(read.line) : FILE_ERROR[read.code])
       : waiting && asked ? T.pick(side.rules.length) : !side.text.trim() && !waiting && asked ? T.missing[k] : '';
   const options = side.rules.map((r, i) => ({ i, label: String(r.name || T.unnamed) })).filter((o) => o.i === side.pick || o.label.toLowerCase().includes(filter.trim().toLowerCase()));
-  const box = 'w-full min-w-0 rounded-sm border border-edge bg-input px-2 py-1.5';
+  const box = 'w-full min-w-0 rounded-sm border border-edge bg-input px-2 py-1.5 placeholder:text-subtlest';
   return (
     <section aria-labelledby={`side-${k}`} className={`grid min-w-0 content-start gap-3 rounded-md ${over ? 'bg-hover' : ''}`}
       onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}

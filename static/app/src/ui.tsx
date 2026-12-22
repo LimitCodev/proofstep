@@ -102,8 +102,8 @@ function Lane({ name, list, tag, fork }: { name: string; list: Effect[]; tag: st
             <svg viewBox="0 0 16 16" className="size-4" aria-hidden="true">
               {e.alone ? <rect x="2.5" y="2.5" width="11" height="11" transform="rotate(45 8 8)" className="fill-contradicted" /> : <circle cx="8" cy="8" r="5" className="fill-surface stroke-edge" strokeWidth="2" />}
             </svg>
-            <span className="wrap-anywhere">{e.text}</span>
-            {e.alone && <span className="ml-2 inline-block rounded-sm bg-contradicted-bg px-1.5 text-xs text-contradicted-text">{tag}</span>}
+            <span className="mr-2 wrap-anywhere">{e.text}</span>
+            {e.alone && <span className="inline-block rounded-sm bg-contradicted-bg px-1.5 text-xs text-contradicted-text">{tag}</span>}
           </li>
         ))}
       </ol>
