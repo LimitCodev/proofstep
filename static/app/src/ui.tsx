@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import type { Logic, Proof, Witness } from '../../../shared/contracts';
-import { check, lanes, MODEL_LIMIT, proof as P, words } from './copy';
+import { check } from './copy/check';
+import { lanes, MODEL_LIMIT, proof as P } from './copy/proof';
+import { words } from './copy/words';
 import { compareSteps, steps, story, type Effect, type Mark, type Step } from './words';
 
 export type Status = 'verified' | 'review' | 'contradicted' | 'unknown' | 'neutral' | 'error' | 'running';

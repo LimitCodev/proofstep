@@ -1,0 +1,51 @@
+import { n } from './count';
+
+/** Jira's names for things, and the words around them. */
+export const words = {
+  when: 'When', onlyIf: 'Only if', if: 'If', andIf: 'And if', orIf: 'Or if', else: 'Otherwise', then: 'Then', forEach: 'For each', path: 'Choose a path',
+  mark: { removed: 'Removed', added: 'Added', moved: 'Moved', changed: 'Changed' },
+  field: {
+    issuetype: 'work type', type: 'work type', duedate: 'due date', fixVersions: 'fix versions', fixVersion: 'fix version', statusCategory: 'status category',
+    versions: 'affected versions', timeoriginalestimate: 'original estimate',
+  } as Record<string, string>,
+  customField: (id: string) => `custom field ${id}`,
+  trigger: {
+    'jira.issue.event.trigger:created': 'a work item is created', 'jira.issue.event.trigger:transitioned': 'a work item changes status',
+    'jira.issue.event.trigger:commented': 'someone comments on a work item', 'jira.issue.event.trigger:updated': 'a work item is updated',
+    'jira.issue.event.trigger:assigned': 'a work item is assigned', 'jira.issue.event.trigger:moved': 'a work item is moved',
+    'jira.issue.event.trigger:comment_edited': 'a comment is edited', 'jira.multiple.issue.event': 'one of several work item events happens',
+    'jira.incoming.webhook': 'a webhook is received', 'devops.pr.event.trigger:merged': 'a pull request is merged',
+    'jira.manual.trigger.issue': 'someone runs it by hand', 'jira.proforma.form.submitted.trigger': 'a form is submitted',
+    'jira.sla.threshold.trigger': 'an SLA reaches its threshold', 'jira.approval.completed.trigger': 'an approval is completed', 'cmdb.object.trigger': 'an object in Assets changes',
+  } as Record<string, string>,
+  condition: { 'jira.affected.services.condition': 'the affected services match', 'jira.user.condition': 'the user matches' } as Record<string, string>,
+  objects: (f: string, q: string) => `the objects in ${f} match ${q}`,
+  action: {
+    'cmdb.lookup.objects': 'Look up objects in Assets', 'cmdb.object.create': 'Create an object in Assets', 'jira.cmdb.field.edit.attributes': 'Edit object attributes',
+    'jira.issue.link': 'Link work items', 'jira.issue.clone': 'Clone the work item', 'jira.issue.delete.comment': 'Delete a comment', 'jira.worklog.add': 'Log work',
+    'jira.sd.create.request': 'Create a service request', 'jira.edit.request.type': 'Edit the request type', 'jira.sd.add.customer': 'Add a customer',
+    'jira.proforma.form.add.action': 'Attach a form', 'jira.auto.approve.action': 'Answer the approval', 'action.wait.for.time.duration': 'Wait',
+    'rovo.invoke-agent.action': 'Use a Rovo agent', 'confluence.create-page.action': 'Create a Confluence page',
+  } as Record<string, string>,
+  changes: (f: string) => `${f} changes`, toStatus: (s: string) => `a work item changes status to ${s}`,
+  schedule: 'the schedule says so', scheduleFor: (jql: string) => `the schedule says so, for each work item in ${jql}`, runs: (what: string) => `${what} happens`,
+  jql: (q: string) => `the work item matches ${q}`, anyJql: 'the work item matches a search',
+  op: {
+    EQUALS: 'is', NOT_EQUAL: "isn't", NOT_EQUALS: "isn't", EMPTY: 'is empty', NOT_EMPTY: "isn't empty", ONE_OF: 'is one of', NOT_ONE_OF: "isn't one of",
+    CONTAINS: 'contains', DOES_NOT_CONTAIN: "doesn't contain", GREATER_THAN: 'is more than', LESS_THAN: 'is less than',
+  } as Record<string, string>,
+  related: 'the related work items match', relatedAll: (what: string, q: string) => `all ${what} match ${q}`, subtasks: 'sub-tasks', relatedItems: 'related work items',
+  branch: { parent: 'parent', subtasks: 'sub-task', children: 'child work item', epic: 'epic', stories: 'work item in the epic', linked: 'linked work item' } as Record<string, string>,
+  branchJql: (q: string) => `work item in ${q}`, branchAny: 'related work item', branchValue: (q: string) => (q ? `value in ${q}` : 'value in a list'),
+  set: (f: string, v: string) => `Set ${f} to ${v}`, clear: (f: string) => `Clear ${f}`, edit: (f: string) => `Edit ${f}`, editMore: 'Edit the work item with advanced fields',
+  fromTrigger: 'the same as in the work item that started the rule', moveTo: (s: string) => `Move to ${s}`, otherStatus: 'another status',
+  comment: (t: string) => `Add comment "${t}"`, log: (t: string) => `Write to the audit log "${t}"`, refetch: 'Read the work item again',
+  assign: 'Assign the work item', create: 'Create a work item', email: 'Send email', emailAbout: (s: string) => `Send email "${s}"`, request: 'Send web request',
+  slack: (c: string) => `Send Slack message${c ? ` to ${c}` : ''}`, variable: (v: string) => `Set variable ${v}`, lookup: (q: string) => `Look up work items in ${q}`, run: (what: string) => `Run ${what}`,
+  announce: 'Jira tells other rules that the work item changed', hidden: '(hidden value)', withSettings: (a: string, s: string) => `${a}, with ${s}`, setting: (k: string, v: string) => `${k}: ${v || '(empty)'}`,
+  is: (f: string, v: string) => `${f} is ${v}`, isnt: (f: string, v: string) => `${f} isn't ${v}`, or: ' or ',
+  otherValue: (f: string) => `${f} has a value neither version mentions`, isEmpty: (f: string) => `${f} is empty`, isntEmpty: (f: string) => `${f} isn't empty`,
+  matches: (q: string) => `The work item matches ${q}`, noMatch: (q: string) => `The work item doesn't match ${q}`, yes: (q: string) => `${q}: yes`, no: (q: string) => `${q}: no`,
+  equal: (a: string, b: string) => `${a} equals ${b}`, notEqual: (a: string, b: string) => `${a} doesn't equal ${b}`,
+  atLeast: (c: string) => `at least ${c}`, range: (a: string, b: string) => `${a} to ${b}`, perItem: (a: number, b: number) => `${n(a)} + ${n(b)} per item`, noCost: '—',
+};

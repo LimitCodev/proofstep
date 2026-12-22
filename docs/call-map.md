@@ -10,14 +10,16 @@ Which file uses which file, and the names it takes from it. Written by `node too
   - `Check.tsx`: Check, Sides, emptySide
   - `Results.tsx`: Results
   - `Start.tsx`: Start
-  - `copy.ts`: start
+  - `copy/start.ts`: start
   - `read.ts`: Source, readText
 - **Check.tsx**
   - `fixtures/tempting-rewrite.json`: (default)
   - `shared/contracts.ts`: Cost, Logic, Node, Proof
   - `shared/envelope.ts`: RuleJson, Vault, toLogic
   - `api.ts`: CallFailed, call
-  - `copy.ts`: FILE_ERROR, VERDICT, check
+  - `copy/check.ts`: check
+  - `copy/files.ts`: FILE_ERROR
+  - `copy/proof.ts`: VERDICT
   - `flow.ts`: Checked, checkPair
   - `read.ts`: FileError, Read, Source, pretty, readFile, readText, sameName
   - `ui.tsx`: Assumptions, Button, Counterexample, FileButton, Notice, Status, StatusMark, Steps, Technical, Title, useSteps
@@ -28,7 +30,9 @@ Which file uses which file, and the names it takes from it. Written by `node too
   - `App.tsx`: File_
   - `Rule.tsx`: Rule
   - `api.ts`: CallFailed
-  - `copy.ts`: OUTCOME, check, results, rule
+  - `copy/check.ts`: check
+  - `copy/results.ts`: OUTCOME, results
+  - `copy/rule.ts`: rule
   - `flow.ts`: FinalFile, analyzeAll, buildFinal
   - `ui.tsx`: Button, Notice, Status, StatusMark, Technical, Title
   - `words.ts`: cost
@@ -36,20 +40,36 @@ Which file uses which file, and the names it takes from it. Written by `node too
   - `shared/contracts.ts`: RuleResult
   - `shared/envelope.ts`: RuleJson, Vault, fromLogic, toLogic
   - `Results.tsx`: OUTCOME_MARK
-  - `copy.ts`: OUTCOME, rule
+  - `copy/results.ts`: OUTCOME
+  - `copy/rule.ts`: rule
   - `read.ts`: pretty
   - `ui.tsx`: Assumptions, Button, Counterexample, StatusMark, Steps, Title, useSteps
   - `words.ts`: cost, why
 - **Start.tsx**
-  - `copy.ts`: FILE_ERROR, start
+  - `copy/files.ts`: FILE_ERROR
+  - `copy/start.ts`: start
   - `read.ts`: FileError, Source, readFile
   - `ui.tsx`: Button, FileButton, Notice, Title
 - **api.ts**
   - `shared/contracts.ts`: ErrorCode, Reply, Resolvers
   - `dev/adapter.ts`: (loaded when needed)
-- **copy.ts**
-  - `shared/contracts.ts`: AssumptionId, Outcome, Proof, RewriteId, UnknownReason, Warning
+- **copy/check.ts**
+  - `copy/count.ts`: n
+- **copy/count.ts** uses no other file
+- **copy/files.ts**
   - `read.ts`: FileError
+- **copy/proof.ts**
+  - `shared/contracts.ts`: AssumptionId, Proof, UnknownReason
+  - `copy/count.ts`: n
+- **copy/results.ts**
+  - `shared/contracts.ts`: Outcome
+  - `copy/count.ts`: n, rules
+- **copy/rule.ts**
+  - `shared/contracts.ts`: RewriteId, Warning
+  - `copy/count.ts`: n
+- **copy/start.ts** uses no other file
+- **copy/words.ts**
+  - `copy/count.ts`: n
 - **dev/adapter.ts** uses no other file
 - **flow.ts**
   - `shared/contracts.ts`: LIMITS, Logic, Proof, RuleResult
@@ -66,11 +86,14 @@ Which file uses which file, and the names it takes from it. Written by `node too
 - **styles.css** uses no other file
 - **ui.tsx**
   - `shared/contracts.ts`: Logic, Proof, Witness
-  - `copy.ts`: MODEL_LIMIT, check, lanes, proof, words
+  - `copy/check.ts`: check
+  - `copy/proof.ts`: MODEL_LIMIT, lanes, proof
+  - `copy/words.ts`: words
   - `words.ts`: Effect, Mark, Step, compareSteps, steps, story
 - **words.ts**
   - `shared/contracts.ts`: Cost, Logic, Node, PathCost, Proof, Witness
-  - `copy.ts`: reason, words
+  - `copy/proof.ts`: reason
+  - `copy/words.ts`: words
 
 ## src
 

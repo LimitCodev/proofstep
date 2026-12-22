@@ -2,7 +2,7 @@ import { useState } from 'react';
 import samples from '../../../fixtures/sample-export.json?raw';
 import { Vault } from '../../../shared/envelope';
 import { Check, emptySide, type Sides } from './Check';
-import { start } from './copy';
+import { start } from './copy/start';
 import { readText, type Source } from './read';
 import { Results } from './Results';
 import { Start } from './Start';

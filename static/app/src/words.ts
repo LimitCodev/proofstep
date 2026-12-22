@@ -1,6 +1,7 @@
 // Rule JSON and engine answers, in the words a Jira admin uses. A raw mark of a hidden secret is never shown.
 import type { Cost, Logic, Node, PathCost, Proof, Witness } from '../../../shared/contracts';
-import { reason, words as W } from './copy';
+import { reason } from './copy/proof';
+import { words as W } from './copy/words';
 
 type Obj = Record<string, any>;
 const MARKS = /~hidden:\d+~/;
