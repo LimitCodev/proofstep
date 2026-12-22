@@ -79,3 +79,15 @@ test('scrubbing leaves no piece of a secret that overlaps or sits inside another
   const out = v.scrub('1 abcdefghijk 2 outer{{x.inner}} 3');
   assert.match(out, /^1 ~hidden:\d+~ 2 ~hidden:\d+~ 3$/);
 });
+
+test('a smart value with a brace inside is still a smart value', () => {
+  const log = (name: string, value: string) => ({ ...rule({}), name, components: [{ component: 'ACTION', type: 'codebarrel.action.log', value }] }) as RuleJson;
+  for (const v of ['{{rule.name}}', '{{rule.name.concat("{")}}', '{{rule.name.replace("{x}", "")}}', '{{rule.name.concat("}")}}'])
+    assert.equal(verdict(log('A', v), log('B', v)), 'unknown', v);
+  // Hidden inside a URL, the engine must still see that the text changes with the clock.
+  const at = (id: string, url: string) => { const r = rule({ url }); return { ...r, components: [{ ...r.components[0]!, id }] } as RuleJson; };
+  for (const v of ['{{now}}', '{{now.format("{yyyy}")}}', '{{now.format("yyyy}")}}'])
+    assert.equal(verdict(at('1', `https://x.example/${v}`), at('2', `https://x.example/${v}`)), 'unknown', v);
+  const v = new Vault(), body = { url: 'https://x.example/{{now.format("{yyyy}")}}', b: 'Authorization: Bearer abc{{x.concat("{")}}\nmore {{a.concat("{")}}' };
+  assert.deepEqual(v.unmask(v.mask(body)), body); assert.equal(v.unmask(`see ${v.mask(body).url} now`), `see ${body.url} now`);
+});

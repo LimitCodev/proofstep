@@ -13,7 +13,8 @@ const SECRET_WORD = String.raw`(?:token|secret|passw(?:or)?d|passphrase|credenti
 const SECRET_KEY = new RegExp(`(?:${SECRET_WORD}|authorization|url)$`, 'i');
 const isSecretKey = (k: string): boolean => SECRET_KEY.test(k.replace(/[_\-\s]/g, ''));
 const SAFE_HEADER = /^(content-type|accept|accept-language|user-agent)$/i;
-const SMART = /\{\{[^{}]*\}\}/g;
+/** Up to the first `}}`, like the engine: `{{now.format("{yyyy}")}}` has braces of its own. */
+const SMART = /\{\{(?:(?!\{\{|\}\})[^])*\}\}/g;
 const isObj = (x: unknown): x is Obj => !!x && typeof x === 'object' && !Array.isArray(x);
 
 export const isRule = (r: unknown): r is RuleJson => isObj(r) && isObj(r.trigger) && Array.isArray(r.components);
@@ -74,7 +75,7 @@ const TOKEN = new RegExp([
   String.raw`\beyJ[\w-]+\.[\w-]+\.[\w-]*`,
   String.raw`https:\/\/hooks\.slack\.com\/[^\s"'<>{}]+`,
 ].join('|'), 'gi');
-const MARK = /~hidden:\d+~(?:\{\{[^{}]*\}\})*/g;
+const MARK = new RegExp(`~hidden:\\d+~(?:${SMART.source})*`, 'g');
 export class Vault {
   #to = new Map<string, string>(); #back = new Map<string, string>();
   /** Rule text is untrusted: with a guessable mark, a URL that says `~hidden:1~` would equal the first real secret and look unchanged. */
