@@ -59,7 +59,7 @@ Five engines were broken on purpose and given to the same check with `--engine b
 | Compares how many effects there are, not which | 40 | 12 | 0 | 0 |
 | `bug_one_namespace`: a name under type ID is never the same value as an id | 0 | 0 | 0 | 0 |
 
-Four of five were caught. **The last one was not**, so this check says little about names and ids mixed under one type. Rust tests cover that case (`engine/tests/`).
+Four of five were caught in 900 pairs. The last one needed `--pairs 3000 --seed 12`: 2 unsound rewrites and 1 wrong cost. So this check is weak on names and ids mixed under one type. A Rust test also covers that case (`name_disguised_as_id`).
 
 ## What it found
 
