@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ProofStep: check a Jira Automation rule before you change it</title>
+<meta name="description" content="Compare two versions of a Jira Automation rule and see the exact case where they differ. Free, open source, built on Atlassian Forge. Works in pull requests and with AI agents.">
+<link rel="canonical" href="https://unac-team-challenges.github.io/proofstep/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 32 32' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='-4' y='-4' width='32' height='32' rx='8' fill='%23206A83' stroke='none'/%3E%3Cpath d='M3 19h6v-6h6V7h6'/%3E%3Cpath d='m3 8 3 3 5-6'/%3E%3C/svg%3E">
+<meta property="og:title" content="Change a Jira rule. Prove nothing broke."><meta property="og:type" content="website"><meta property="og:url" content="https://unac-team-challenges.github.io/proofstep/">
+<meta property="og:description" content="Compare two versions of a Jira Automation rule and see the exact case where they differ.">
+<meta property="og:image" content="https://unac-team-challenges.github.io/proofstep/img/social.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="site.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareApplication", "name": "ProofStep", "applicationCategory": "DeveloperApplication", "operatingSystem": "Jira Cloud", "url": "https://unac-team-challenges.github.io/proofstep/", "description": "Compares two versions of a Jira Automation rule and shows a case where they differ.", "license": "https://github.com/unac-team-challenges/proofstep/blob/main/LICENSE", "author": [{"@type": "Person", "name": "Alex Ynocencio", "url": "https://github.com/LimitCodev"}, {"@type": "Person", "name": "faviobranez", "url": "https://github.com/Itsfavi0"}, {"@type": "Person", "name": "Leandro Rojas", "url": "https://github.com/leandro291"}, {"@type": "Person", "name": "Sebastian Rabanal", "url": "https://github.com/CoreCodev"}]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How do I test a Jira Automation rule before I change it?", "acceptedAnswer": {"@type": "Answer", "text": "Jira Cloud has no test function for automation rules. You can run a copy by hand, one work item at a time. ProofStep compares the old and the new version over every combination of values they can tell apart, and shows a case where they differ."}}, {"@type": "Question", "name": "Why did my Jira automation stop working after I moved a condition?", "acceptedAnswer": {"@type": "Answer", "text": "A condition reads the work item at that moment. If an earlier action was going to set the value, the condition now runs too soon and the rule stops. The example at the top is that mistake. Load both versions in ProofStep to see your own case."}}, {"@type": "Question", "name": "Why does my Jira Automation rule use so many steps?", "acceptedAnswer": {"@type": "Answer", "text": "Many components count as a billed step when they run, and steps inside a branch count for each item. ProofStep counts them for each path and looks for a shorter rule that does the same. Often a condition can move into the trigger, which saves one step."}}, {"@type": "Question", "name": "How do I export and import Jira Automation rules as JSON?", "acceptedAnswer": {"@type": "Answer", "text": "A Jira admin opens System > Automation flows > More actions (…) > Export flows. Import flows is in the same menu. Imported rules arrive turned off. Turn off the original before you turn on the new one."}}, {"@type": "Question", "name": "How do I review changes to Jira Automation rules in Git or CI?", "acceptedAnswer": {"@type": "Answer", "text": "Commit the export and add the GitHub Action. A normal JSON diff shows which text changed. ProofStep says whether the behavior changed."}}, {"@type": "Question", "name": "Can I trust a Jira rule written by Rovo, Claude or ChatGPT?", "acceptedAnswer": {"@type": "Answer", "text": "Check it like any other change. Ask for the rewrite, then compare it with the original here. The checker is a program, not a language model, so a confident explanation can't change the answer."}}, {"@type": "Question", "name": "Can a Jira Automation rule cause prompt injection?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, if it hands text from other people, such as {{issue.description}}, to an AI agent. That text can contain instructions. The production review points at those rules, and at agents that may act on their own."}}, {"@type": "Question", "name": "Does ProofStep change my rules or store my data?", "acceptedAnswer": {"@type": "Answer", "text": "No. It reads the file you give it, has no external servers and stores nothing. On the ProofStep page, URLs, tokens and headers are hidden in your browser before a rule is checked. Text that you paste into a chat with an agent is not hidden."}}, {"@type": "Question", "name": "¿Cómo sé si un cambio rompe una regla de automatización de Jira?", "acceptedAnswer": {"@type": "Answer", "text": "Exporta la regla, carga la versión original y la nueva en ProofStep y pulsa Check. Responde si hacen lo mismo, muestra un caso concreto en el que se comportan distinto, o avisa de que no puede saberlo."}}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header><div class="wrap">
+<a class="brand" href="#main"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19h6v-6h6V7h6"/><path d="m3 8 3 3 5-6"/></svg>ProofStep</a>
+<nav aria-label="Main"><a href="#risks">Risks</a><a href="#pulls">Pull requests</a><a href="#agents">Agents</a><a href="#questions">Questions</a><a class="keep" href="https://github.com/unac-team-challenges/proofstep">GitHub</a></nav>
+</div></header>
+<main id="main">
+<div class="hero"><svg id="stairs" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><div class="wrap">
+<div><h1>Change a Jira&nbsp;rule. <span>Prove nothing broke.</span></h1>
+<p class="lead">ProofStep compares two versions of a Jira Automation rule before you import the new one. If they differ, you see the exact case.</p>
+<div class="go"><a class="btn main" href="https://github.com/unac-team-challenges/proofstep/blob/main/JUDGES.md">Try it in Jira</a><a class="btn" href="#video">Watch the video</a></div></div>
+<div class="card demo"><h3>Move the check and see what happens</h3>
+<p class="note">A new incident arrives with priority Medium.</p>
+<ol aria-label="Steps of the rule"></ol><output aria-live="polite"></output>
+<noscript>Turn on JavaScript to move the check.</noscript>
+<p class="note">This example imitates one run. In Jira, ProofStep checks every value your rules can tell apart.</p></div>
+</div></div>
+<section><div class="wrap"><h2>Two versions go in. One of three answers comes out.</h2>
+<p>The answer is a proof against our model of Jira Automation, not against Atlassian's code. It doesn't cover timing, permissions, failed actions, or rules that trigger each other.</p>
+<div class="grid three">
+<div class="card"><img class="i" src="img/readme/icon-same.svg" alt=""><h3>Same result</h3><p>No difference, over every combination of values the rules can tell apart.</p></div>
+<div class="card"><img class="i" src="img/readme/icon-different.svg" alt=""><h3>Not the same</h3><p>You get the exact case where the new rule does something else.</p></div>
+<div class="card"><img class="i" src="img/readme/icon-unknown.svg" alt=""><h3>We can't tell</h3><p>You see which part we can't check. Keep your original.</p></div>
+</div></div></section>
+<section class="tint" id="video"><div class="wrap"><h2>See it in two minutes</h2><p>A rule that looks cleaner, and the email it stops sending.</p>
+<div class="video"><button class="btn main" type="button">Play the video</button></div>
+<p class="note">The video loads from YouTube when you select it. The risk review and the pull request check are newer than the video.</p></div></section>
+<section id="risks"><div class="wrap"><h2>Eight risks to look at before you turn a rule on</h2><p>Fixed checks, with no AI. Each one says why it matters and how to fix it. No findings does not mean that a rule is safe.</p>
+<div class="grid two">
+<div class="card risk high"><small>High</small><b>A password or token written in the rule</b></div>
+<div class="card risk high"><small>High</small><b>Text from others reaches an AI agent</b></div>
+<div class="card risk medium"><small>Medium</small><b>An AI agent may act on its own</b></div>
+<div class="card risk medium"><small>Medium</small><b>The rule may start itself again</b></div>
+<div class="card risk medium"><small>Medium</small><b>Nobody is told when the rule fails</b></div>
+<div class="card risk medium"><small>Medium</small><b>The rule deletes something</b></div>
+<div class="card risk low"><small>Low</small><b>The rule sends a web request</b></div>
+<div class="card risk low"><small>Low</small><b>A web request can start the rule</b></div>
+</div></div></section>
+<section class="tint" id="pulls"><div class="wrap"><h2>Check rules in every pull request</h2><p>A JSON diff shows the text that changed. The GitHub Action shows the behavior that changed. Remove secrets before you commit an export.</p>
+<div class="grid two"><pre tabindex="0" aria-label="Workflow file">on: { pull_request: { paths: [jira/rules.json] } }
+permissions: { contents: read }
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: unac-team-challenges/proofstep@main
+        with: { file: jira/rules.json }</pre>
+<pre tabindex="0" aria-label="Result">Email on-call for incidents
+<i>Not the same</i>
+
+When   priority = any other value
+<em>Before Set priority to Highest; Send email</em>
+<i>After  Nothing happens</i>
+
+exit code 1: this pull request fails</pre></div></div></section>
+<section id="agents"><div class="wrap"><h2>An AI can suggest a rule. It never decides the answer.</h2><p>The ProofStep agent in Rovo has four read-only tools. Coding agents can run the same check as a command and read JSON.</p>
+<div class="grid two">
+<div class="card"><h3><code>verify_rule</code></h3><p>Do these two rules do the same thing? If not, in which case?</p></div>
+<div class="card"><h3><code>explain_cost</code></h3><p>How many billed steps does each path use?</p></div>
+<div class="card"><h3><code>optimize_rule</code></h3><p>Is there a shorter rule that is proven the same?</p></div>
+<div class="card"><h3><code>review_rule</code></h3><p>What could go wrong with this rule in production?</p></div>
+</div></div></section>
+<section class="tint"><div class="wrap"><h2>What we measured</h2><p>With the 182 rules of an Atlassian demo site, on December 22, 2026. They are sample rules, so don't expect the same share on your site. <a href="https://github.com/unac-team-challenges/proofstep/blob/main/docs/evidence.md">Read the method and its limits</a>.</p>
+<div class="grid four">
+<div class="card"><div class="num">182</div><p>of 182 rules read</p></div><div class="card"><div class="num">129</div><p>have a shorter version, proven</p></div>
+<div class="card"><div class="num">77</div><p>have a risk to look at</p></div><div class="card"><div class="num">7,500</div><p>random pairs, no contradiction</p></div>
+</div></div></section>
+<section id="questions"><div class="wrap"><h2>Questions people ask</h2>
+<details><summary>How do I test a Jira Automation rule before I change it?</summary><p>Jira Cloud has no test function for automation rules. You can run a copy by hand, one work item at a time. ProofStep compares the old and the new version over every combination of values they can tell apart, and shows a case where they differ.</p></details>
+<details><summary>Why did my Jira automation stop working after I moved a condition?</summary><p>A condition reads the work item at that moment. If an earlier action was going to set the value, the condition now runs too soon and the rule stops. The example at the top is that mistake. Load both versions in ProofStep to see your own case.</p></details>
+<details><summary>Why does my Jira Automation rule use so many steps?</summary><p>Many components count as a billed step when they run, and steps inside a branch count for each item. ProofStep counts them for each path and looks for a shorter rule that does the same. Often a condition can move into the trigger, which saves one step.</p></details>
+<details><summary>How do I export and import Jira Automation rules as JSON?</summary><p>A Jira admin opens <b>System &gt; Automation flows &gt; More actions (…) &gt; Export flows</b>. <b>Import flows</b> is in the same menu. Imported rules arrive turned off. Turn off the original before you turn on the new one.</p></details>
+<details><summary>How do I review changes to Jira Automation rules in Git or CI?</summary><p>Commit the export and add the <a href="#pulls">GitHub Action</a>. A normal JSON diff shows which text changed. ProofStep says whether the behavior changed.</p></details>
+<details><summary>Can I trust a Jira rule written by Rovo, Claude or ChatGPT?</summary><p>Check it like any other change. Ask for the rewrite, then compare it with the original here. The checker is a program, not a language model, so a confident explanation can't change the answer.</p></details>
+<details><summary>Can a Jira Automation rule cause prompt injection?</summary><p>Yes, if it hands text from other people, such as <code>{{issue.description}}</code>, to an AI agent. That text can contain instructions. The production review points at those rules, and at agents that may act on their own.</p></details>
+<details><summary>Does ProofStep change my rules or store my data?</summary><p>No. It reads the file you give it, has no external servers and stores nothing. On the ProofStep page, URLs, tokens and headers are hidden in your browser before a rule is checked. Text that you paste into a chat with an agent is not hidden.</p></details>
+<details lang="es"><summary>¿Cómo sé si un cambio rompe una regla de automatización de Jira?</summary><p>Exporta la regla, carga la versión original y la nueva en ProofStep y pulsa <b>Check</b>. Responde si hacen lo mismo, muestra un caso concreto en el que se comportan distinto, o avisa de que no puede saberlo.</p></details>
+</div></section>
+<section class="tint"><div class="wrap"><h2>Authors</h2><p>Made for <a href="https://devpost.com/software/proofstep-for-jira-change-a-rule-prove-nothing-broke">Codegeist 2026</a>.</p><div class="grid four people">
+<a href="https://github.com/LimitCodev"><picture><source media="(prefers-color-scheme: light)" srcset="img/readme/author-LimitCodev-light.svg"><img src="img/readme/author-LimitCodev-dark.svg" alt="Alex Ynocencio, @LimitCodev" loading="lazy" width="210" height="240"></picture></a>
+<a href="https://github.com/Itsfavi0"><picture><source media="(prefers-color-scheme: light)" srcset="img/readme/author-Itsfavi0-light.svg"><img src="img/readme/author-Itsfavi0-dark.svg" alt="faviobranez, @Itsfavi0" loading="lazy" width="210" height="240"></picture></a>
+<a href="https://github.com/leandro291"><picture><source media="(prefers-color-scheme: light)" srcset="img/readme/author-leandro291-light.svg"><img src="img/readme/author-leandro291-dark.svg" alt="Leandro Rojas, @leandro291" loading="lazy" width="210" height="240"></picture></a>
+<a href="https://github.com/CoreCodev"><picture><source media="(prefers-color-scheme: light)" srcset="img/readme/author-CoreCodev-light.svg"><img src="img/readme/author-CoreCodev-dark.svg" alt="Sebastian Rabanal, @CoreCodev" loading="lazy" width="210" height="240"></picture></a>
+</div></div></section>
+</main>
+<footer><div class="wrap"><a href="https://github.com/unac-team-challenges/proofstep">Source code</a> · <a href="https://github.com/unac-team-challenges/proofstep/blob/main/PRIVACY.md">Privacy</a> · <a href="https://github.com/unac-team-challenges/proofstep/blob/main/LICENSE">MIT license</a><br>Jira, Rovo and Forge are trademarks of Atlassian. ProofStep is not an Atlassian product.</div></footer>
+<script src="site.js"></script>
+</body>
+</html>
