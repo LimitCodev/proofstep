@@ -1,0 +1,84 @@
+/* Colours are Atlassian's own tokens: Jira sets the --ds-* values, the hex is only for when it doesn't.
+   Tailwind's entry file is not imported on purpose: this block is the whole scale the app may use. */
+:root, html[data-color-mode="light"] {
+  color-scheme: light;
+  --app-surface: var(--ds-surface, #FFFFFF); --app-sunken: var(--ds-surface-sunken, #F8F8F8);
+  --app-text: var(--ds-text, #292A2E); --app-subtle: var(--ds-text-subtle, #505258); --app-subtlest: var(--ds-text-subtlest, #6B6E76);
+  --app-inverse: var(--ds-text-inverse, #FFFFFF); --app-link: var(--ds-link, #1868DB);
+  --app-border: var(--ds-border, #0B120E24); --app-edge: var(--ds-border-bold, #7D818A); --app-focus: var(--ds-border-focused, #4688EC);
+  --app-brand: var(--ds-background-brand-bold, #1868DB); --app-brand-hover: var(--ds-background-brand-bold-hovered, #1558BC);
+  --app-hover: var(--ds-background-neutral-subtle-hovered, #0515240F); --app-input: var(--ds-background-input, #FFFFFF);
+  --app-verified: var(--ds-chart-teal-boldest, #206A83); --app-verified-bg: var(--ds-background-accent-teal-subtlest, #E7F9FF);
+  --app-review: var(--ds-chart-orange-boldest, #7A3B00); --app-review-bg: var(--ds-background-accent-orange-subtlest, #FFF5DB);
+  --app-contradicted: var(--ds-chart-danger, #E2483D); --app-contradicted-bg: var(--ds-background-accent-red-subtlest, #FFECEB); --app-contradicted-text: var(--ds-text-accent-red-bolder, #5D1F1A);
+  --app-unknown: var(--ds-chart-neutral, #8C8F97); --app-running: var(--ds-chart-information, #357DE8);
+}
+html[data-color-mode="dark"] {
+  color-scheme: dark;
+  --app-surface: var(--ds-surface, #1F1F21); --app-sunken: var(--ds-surface-sunken, #18191A);
+  --app-text: var(--ds-text, #CECFD2); --app-subtle: var(--ds-text-subtle, #A9ABAF); --app-subtlest: var(--ds-text-subtlest, #96999E);
+  --app-inverse: var(--ds-text-inverse, #1F1F21); --app-link: var(--ds-link, #669DF1);
+  --app-border: var(--ds-border, #E3E4F21F); --app-edge: var(--ds-border-bold, #7E8188); --app-focus: var(--ds-border-focused, #8FB8F6);
+  --app-brand: var(--ds-background-brand-bold, #669DF1); --app-brand-hover: var(--ds-background-brand-bold-hovered, #8FB8F6);
+  --app-hover: var(--ds-background-neutral-subtle-hovered, #CECED912); --app-input: var(--ds-background-input, #242528);
+  --app-verified: var(--ds-chart-teal-boldest, #9DD9EE); --app-verified-bg: var(--ds-background-accent-teal-subtlest, #1E3137);
+  --app-review: var(--ds-chart-orange-boldest, #FBD779); --app-review-bg: var(--ds-background-accent-orange-subtlest, #3A2C1F);
+  --app-contradicted: var(--ds-chart-danger, #E2483D); --app-contradicted-bg: var(--ds-background-accent-red-subtlest, #42221F); --app-contradicted-text: var(--ds-text-accent-red-bolder, #FFD5D2);
+  --app-unknown: var(--ds-chart-neutral, #7E8188); --app-running: var(--ds-chart-information, #4688EC);
+}
+
+@theme {
+  --spacing: 0.25rem;
+  --breakpoint-md: 45rem; /* 720 px: below it everything is one column */
+  --container-page: 66rem; --container-prose: 40rem;
+  --text-xs: 0.75rem; --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem; --text-sm--line-height: 1.25rem;
+  --text-base: 1rem; --text-base--line-height: 1.5rem;
+  --text-lg: 1.25rem; --text-lg--line-height: 1.5rem;
+  --text-xl: 1.5rem; --text-xl--line-height: 1.75rem;
+  --text-2xl: 2rem; --text-2xl--line-height: 2.375rem;
+  --font-weight-normal: 400; --font-weight-medium: 500; --font-weight-semibold: 650;
+  --radius-sm: 3px; --radius-md: 6px;
+}
+@theme inline {
+  --font-sans: var(--ds-font-family-body, "Atlassian Sans", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Ubuntu, "Helvetica Neue", sans-serif);
+  --font-mono: var(--ds-font-family-code, "Atlassian Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  --color-surface: var(--app-surface); --color-sunken: var(--app-sunken); --color-input: var(--app-input); --color-hover: var(--app-hover);
+  --color-text: var(--app-text); --color-subtle: var(--app-subtle); --color-subtlest: var(--app-subtlest); --color-inverse: var(--app-inverse); --color-link: var(--app-link);
+  --color-border: var(--app-border); --color-edge: var(--app-edge); --color-focus: var(--app-focus);
+  --color-brand: var(--app-brand); --color-brand-hover: var(--app-brand-hover);
+  --color-verified: var(--app-verified); --color-verified-bg: var(--app-verified-bg);
+  --color-review: var(--app-review); --color-review-bg: var(--app-review-bg);
+  --color-contradicted: var(--app-contradicted); --color-contradicted-bg: var(--app-contradicted-bg); --color-contradicted-text: var(--app-contradicted-text);
+  --color-unknown: var(--app-unknown); --color-running: var(--app-running);
+}
+@tailwind utilities;
+
+body { background: var(--app-surface); color: var(--app-text); }
+#root { font-family: var(--ds-font-family-body, "Atlassian Sans", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Ubuntu, "Helvetica Neue", sans-serif); font-size: 0.875rem; line-height: 1.25rem; }
+:focus-visible { outline: 2px solid var(--app-focus); outline-offset: 2px; }
+h1:focus, h1:focus-visible { outline: none; } /* it takes focus for screen readers, it is not a control */
+summary { cursor: pointer; }
+ins, del { text-decoration: none; }
+
+/* The counterexample: one trunk leaves "Given" and splits into the two lanes, right above their columns. */
+.fork { display: none; }
+.lane { --rail: 7px; position: relative; list-style: none; }
+.lane > li { position: relative; padding: 0 0 0.875rem 2rem; }
+.lane > li::before { content: ""; position: absolute; left: var(--rail); top: 0; bottom: 0; border-left: 2px solid var(--app-edge); }
+.lane > li:first-child::before { top: 0.625rem; }
+.lane > li:last-child::before { bottom: auto; height: 0.625rem; }
+.lane > li:only-child::before { display: none; }
+.lane > li > svg { position: absolute; left: 0; top: 0.125rem; background: var(--app-surface); }
+@media (min-width: 45rem) {
+  .lane > li:first-child::before { top: 0; display: block; }
+  .fork { display: block; position: relative; height: 2.25rem; margin-left: 7px; width: calc(50% + 0.75rem + 2px); }
+  .fork::before { content: ""; position: absolute; left: calc(50% - 1px); top: 0; height: 1rem; border-left: 2px solid var(--app-edge); }
+  .fork::after { content: ""; position: absolute; inset: 1rem 0 0 0; border: 2px solid var(--app-edge); border-bottom: 0; border-radius: 10px 10px 0 0; }
+}
+
+.spin { animation: spin 0.9s linear infinite; }
+.late { animation: late 0.01s 0.3s both; } /* nothing flashes when the answer is quick */
+@keyframes spin { to { transform: rotate(1turn); } }
+@keyframes late { from { visibility: hidden; } to { visibility: visible; } }
+@media (prefers-reduced-motion: reduce) { .spin, .late { animation: none; } }
