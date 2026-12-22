@@ -61,6 +61,8 @@ On December 22, 2026, with the 182 automation rules that come with an Atlassian 
 
 The production review, run on the same 182 rules, found something to look at in 77. In 71 of them, nobody is told when the rule fails.
 
+We also try to catch the checker in a lie. A second, independent interpreter compared its answers on 7,500 random pairs of rules and found no contradiction: 2,672 of the 2,950 "same result" answers could be run, and none was wrong. [docs/evidence.md](docs/evidence.md) has the method, the limits and the commands to repeat it.
+
 Most of the savings are one step: a condition that moves into the trigger. These are Atlassian's sample rules, not a customer's, so don't expect the same share on your site. The export is private, so these numbers can't be reproduced from this repository.
 
 ## How it works

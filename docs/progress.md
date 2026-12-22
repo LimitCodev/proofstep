@@ -11,5 +11,5 @@ What is done, what is being built and what nobody has checked yet. "Done" means 
 | Interface | React app inside Jira | Done: 45 tests, both sample checks and the sample rules work in Jira |
 | Production review | Eight fixed checks, in the page and as a tool | Done: tested; found something in 77 of the 182 rules of the real export. It doesn't read conditions, so a loop is only "may" |
 | Command and GitHub Action | Compares two export files | Done: tested, and the Action runs in this repository's CI |
-| Evidence | Independent interpreter that tries to contradict the checker | In progress |
+| Evidence | Independent interpreter that tries to contradict the checker | Done: no contradiction in 7,500 random pairs, repeated on the final engine. Limits in [evidence.md](evidence.md) |
 | Real Jira | A real export read, shortened and imported back | Done for reading (182 of 182 rules) and importing (1 rule). Pending: turn on a shortened rule and compare its audit log |
