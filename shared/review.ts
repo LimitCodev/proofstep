@@ -42,7 +42,7 @@ function* nodes(list: unknown): Generator<Node> {
 export function review(rule: RuleJson): Finding[] {
   const out: Finding[] = [];
   const all = [...nodes([rule.trigger, ...rule.components])];
-  const dirty: RegExp[] = []; // variables made from outside text, in document order. Any name: "Texto útil" too
+  const dirty: RegExp[] = []; // variables made from outside text, in document order. Any name: "Résumé text" too
   const outside = (x: unknown) => smart(x).some((s) => OUTSIDE.test(s.replace(COUNTED, '')) || dirty.some((d) => d.test(s.normalize('NFC'))));
   for (const n of all) {
     const type = String(n.type ?? ''), v = isObj(n.value) ? n.value : {};

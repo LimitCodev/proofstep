@@ -220,9 +220,9 @@ No. It reads the file you give it, has no external servers and stores nothing. O
 
 </details>
 <details>
-<summary><h3>¿Cómo sé si un cambio rompe una regla de automatización de Jira?</h3></summary>
+<summary><h3>How do I know if a change breaks a Jira Automation rule?</h3></summary>
 
-Exporta la regla, carga la versión original y la nueva en ProofStep y pulsa **Check**. Responde si hacen lo mismo, muestra un caso concreto en el que se comportan distinto, o avisa de que no puede saberlo.
+Export the rule, load the original and the new version in ProofStep, and select **Check**. It says if they do the same, shows a concrete case where they differ, or tells you that it can't tell.
 
 </details>
 
