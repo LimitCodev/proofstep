@@ -4,7 +4,9 @@ import { batch, fromLogic, pair, toLogic, wrap, type Parsed, type RuleJson, type
 import { call, CallFailed } from './api';
 import { HIDDEN, readText } from './read';
 
-export type Lost = 'failed' | 'budget' | 'tooLarge';
+/** `refused`: the server answered that this rule is not valid, so asking again would not help. */
+export type Lost = 'failed' | 'refused' | 'budget' | 'tooLarge';
+const REFUSED = new Set<string>(['INVALID_INPUT', 'NOT_A_RULE', 'MORE_THAN_ONE_RULE', 'TOO_LARGE']);
 interface Hooks<R> { result(r: R): void; lost(ref: number, why: Lost, code?: string): void }
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -19,7 +21,7 @@ export async function inBatches<I extends { ref: number }, R extends { ref: numb
   };
   const once = async (group: I[]) => {
     try { return await send(group); } catch (e) {
-      if (e instanceof CallFailed && e.ref !== undefined) throw e; // one bad rule: the same batch would fail again
+      if (REFUSED.has((e as CallFailed).code)) throw e;
       await wait(retryMs);
       if (signal?.aborted) throw e;
       return send(group);
@@ -30,9 +32,9 @@ export async function inBatches<I extends { ref: number }, R extends { ref: numb
       let reply;
       try { reply = await once(group); } catch (e) {
         if (signal?.aborted) return;
-        const { code, ref } = e as CallFailed, bad = group.find((i) => i.ref === ref);
-        if (bad && group.length > 1) { on.lost(bad.ref, 'failed', code); add(group.filter((i) => i !== bad)); } else
-          for (const i of group) on.lost(i.ref, 'failed', code);
+        const { code, ref } = e as CallFailed, bad = group.find((i) => i.ref === ref), why = REFUSED.has(code) ? 'refused' : 'failed';
+        if (bad && group.length > 1) { on.lost(bad.ref, why, code); add(group.filter((i) => i !== bad)); } // one bad rule must not take the others down
+        else for (const i of group) on.lost(i.ref, why, code);
         continue;
       }
       if (signal?.aborted) return;

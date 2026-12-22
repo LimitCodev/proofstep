@@ -8,27 +8,23 @@ import { defineConfig } from 'vitest/config';
 
 const root = resolve(import.meta.dirname, '../..');
 
-/** `npm run dev` only: answers with the real engine, so the interface can be used without Jira. */
+/** `npm run dev` only: answers with the app's own resolvers and engine, so the interface can be used without Jira. */
 function localEngine(): Plugin {
   return {
     name: 'proofstep-local-engine',
     apply: 'serve',
     configureServer(server) {
       const tsx = createRequire(resolve(root, 'package.json')).resolve('tsx/esm/api');
-      const adapt = import(pathToFileURL(tsx).href)
-        .then((m) => m.tsImport(pathToFileURL(resolve(root, 'src/adapt.ts')).href, import.meta.url))
-        .then((m) => m.default ?? m);
-      adapt.catch(() => {}); // reported on the first request
+      const resolvers = import(pathToFileURL(tsx).href)
+        .then((m) => m.tsImport(pathToFileURL(resolve(root, 'src/resolvers.ts')).href, import.meta.url))
+        .then((m) => (m.default ?? m).handlers());
+      resolvers.catch(() => {}); // reported on the first request
       server.middlewares.use('/__engine', (req, res) => {
         const chunks: Buffer[] = [];
         req.on('data', (c: Buffer) => chunks.push(c)).on('end', async () => {
           try {
-            const e = await adapt, { name, payload } = JSON.parse(Buffer.concat(chunks).toString());
-            const data = name === 'verifyBatch'
-              ? { results: payload.pairs.map((p: any) => ({ ref: p.ref, proof: e.verify(p.before, p.after) })), deferred: [] }
-              : name === 'analyzeBatch' ? { results: payload.items.map((i: any) => e.analyzeOne(i.ref, i.logic)), deferred: [] }
-                : e.explain(payload.logic);
-            res.end(JSON.stringify({ ok: true, data, engine: 'local', ms: 0 }));
+            const { name, payload } = JSON.parse(Buffer.concat(chunks).toString());
+            res.end(JSON.stringify((await resolvers)[name]({ payload })));
           } catch (err) {
             server.config.logger.error(`local engine: ${(err as Error).name}`);
             res.end(JSON.stringify({ ok: false, error: 'ENGINE_CRASH' }));

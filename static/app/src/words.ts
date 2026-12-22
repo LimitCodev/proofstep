@@ -145,11 +145,12 @@ function told(s: string, others: string[]): string {
 
 /** Every value the rules compare a field with, or null when we can't be sure we saw them all. */
 function literals(name: string, logics: Logic[]): string[] | null {
-  const found = new Set<string>(), id = name.replace(/[^\w]/g, '\\$&'), one = String.raw`"[^"]*"|'[^']*'|[\w.-]+`;
+  const found = new Set<string>(), id = name.replace(/[^\w]/g, '\\$&'), one = String.raw`(?:"[^"]*"|'[^']*'|[\w.-]+)`;
   let sure = true;
   const jql = (q: string) => {
+    if (q.length > 2000) { sure = false; return; } // rule text is untrusted: keep the work small
     const uses = q.replace(/"[^"]*"|'[^']*'/g, '""').match(new RegExp(String.raw`(?<![\w.])${id}(?![\w.])`, 'gi'))?.length ?? 0;
-    const known = [...q.matchAll(new RegExp(String.raw`(?<![\w."'])${id}\s*(?:!?=\s*(${one})|(?:not\s+)?in\s*\(((?:\s*(?:${one})\s*,?)+)\))`, 'gi'))];
+    const known = [...q.matchAll(new RegExp(String.raw`(?<![\w."'])${id}\s*(?:!?=\s*(${one})|(?:not\s+)?in\s*\(\s*(${one}(?:\s*,\s*${one})*)\s*\))`, 'gi'))];
     if (uses !== known.length) sure = false;
     for (const m of known) for (const x of (m[1] ?? m[2] ?? '').match(new RegExp(one, 'g')) ?? []) found.add(x.replace(/^["']|["']$/g, ''));
   };

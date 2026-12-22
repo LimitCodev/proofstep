@@ -37,9 +37,9 @@ export function Results({ file, vault, onBack, onCheck }: { file: File_; vault: 
     const lose = (ref: number, code: string) => setLost((l) => new Map(l).set(ref, code)), keep = (r: RuleResult) => setGot((g) => new Map(g).set(r.ref, r));
     await analyzeAll(refs.map((ref) => ({ ref, rule: rules[ref]! })), vault, {
       result: keep,
-      // Too big or too many cases is an answer about the rule. A dropped connection is not.
+      // Too big, too many cases or not valid is an answer about the rule. A dropped connection is not.
       lost: (ref, why, code) => (why === 'failed' ? lose(ref, code ?? 'NO_REPLY') : keep({
-        ref, outcome: 'not_analyzed', rewrites: [], refused: [], skipped: [], opaque: [], warnings: [], proof: { verdict: 'unknown', reason: 'OUT_OF_BUDGET', detail: '' },
+        ref, outcome: 'not_analyzed', rewrites: [], refused: [], skipped: [], opaque: [], warnings: [], proof: { verdict: 'unknown', reason: why === 'refused' ? 'UNSUPPORTED_COMPONENT' : 'OUT_OF_BUDGET', detail: '' },
       })),
     }, c.signal);
     if (!c.signal.aborted) setPhase('done');
