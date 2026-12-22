@@ -13,8 +13,11 @@ const SECRET_WORD = String.raw`(?:token|secret|passw(?:or)?d|passphrase|credenti
 const SECRET_KEY = new RegExp(`(?:${SECRET_WORD}|authorization|url)s?$`, 'i');
 const isSecretKey = (k: string): boolean => SECRET_KEY.test(k.replace(/[_\-\s]/g, ''));
 const SAFE_HEADER = /^(content-type|accept|accept-language|user-agent)$/i;
-/** Up to the first `}}`, like the engine: `{{now.format("{yyyy}")}}` has braces of its own. */
-const SMART = /\{\{(?:(?!\{\{|\}\})[^])*\}\}/g;
+/** From `{{` to the first `}}` or the end, like template() in engine/src/exec.rs. What only one of the two sees could give a false `proven`. */
+const SMART = /\{\{[^]*?(?:\}\}|$)/g;
+/** What the engine reads in a smart value: the path, and any word that makes it change between runs. Arguments can hold a secret, so they stay out. */
+const readable = (smart: string): string => smart.replace(/^(\{\{[#^/ ]*[\w.-]* *)([^]*?)(\}\}|)$/, (_, path: string, rest: string, close: string) =>
+  path + (rest && `("…${(rest.match(/\{\{|now|random|uuid/gi) ?? []).join(' ')}")`) + close);
 const isObj = (x: unknown): x is Obj => !!x && typeof x === 'object' && !Array.isArray(x);
 
 export const isRule = (r: unknown): r is RuleJson => isObj(r) && isObj(r.trigger) && Array.isArray(r.components);
@@ -63,34 +66,35 @@ export function sameEnvelope(a: RuleJson, b: RuleJson): { same: true } | { same:
 export const quietSite = (rules: RuleJson[]): boolean => rules.length > 0 && rules.every((r) => r.canOtherRuleTrigger === false || r.state === 'DISABLED');
 
 // ---------- secrets ----------
-/** Tokens inside free text. The first alternative eats smart values, so they always stay visible. */
-const TOKEN = new RegExp([
-  String.raw`(?<keep>\{\{[^{}]*\}\}|~hidden:\d+~)`,
-  String.raw`(?<auth>\bauthorization\\*["']?\s*[:=]\s*\\*["']?)(?!\s*\\*["']?~hidden:\d+~(?:\{\{[^\r\n]*\}\})?(?:[\r\n]|$))[^\r\n]+`, // the whole line: schemes and quoted parts vary too much to pick from. Unless it is already one mark
-  String.raw`(?<bearer>\b(?:Bearer|Basic)\s+)(?!~hidden:)(?:(?=\S*\d)[\w.~+/=-]{6,}|[\w.~+/=-]{16,}|[\w+/]{6,}={1,2})`,
-  String.raw`(?<userinfo>\bhttps?:\/\/)(?!~hidden:)(?:\{\{[^{}]*\}\}|[^\s/?#"'<>{}])+(?=@)`,
-  String.raw`(?<assign>(?:${SECRET_WORD}\\*["']?\s*[:=]\s*\\*["']?|\bkey=(?![A-Z][A-Z0-9_]*-\d+(?![\w-]))))(?!~hidden:)[^\s"'&<>{},;()]{3,}`,
+/** Tokens inside free text. It does not decide if a value is already hidden: hide() does, by looking it up. */
+const SECRET_TEXT = [
+  String.raw`(?<auth>\bauthorization\\*["']?\s*[:=]\s*\\*["']?)[^\r\n]+`, // the whole line: schemes and quoted parts vary too much to pick from
+  String.raw`(?<bearer>\b(?:Bearer|Basic)\s+)(?:(?=\S*\d)[\w.~+/=:-]{6,}|[\w.~+/=:-]{16,}|[\w+/]{6,}={1,2})`,
+  String.raw`(?<userinfo>\bhttps?:\/\/)(?:\{\{[^{}]*\}\}|[^\s/?#"'<>{}])+(?=@)`,
+  String.raw`(?<assign>(?:${SECRET_WORD}\\*["']?\s*[:=]\s*\\*["']?|\bkey=(?![A-Z][A-Z0-9_]*-\d+(?![\w-]))))[^\s"'&<>{},;()]{3,}`,
   String.raw`\bAT(?:ATT|CTT|STT)[\w=.-]{8,}`,
   String.raw`\b(?:gh[pousr]_|github_pat_|glpat-|xox[abprs]-|xapp-|sk-|[rs]k_live_|npm_|AIza|AKIA)[\w-]{12,}`,
   String.raw`\beyJ[\w-]{10,}(?:\.[\w-]+)*`,
   String.raw`https:\/\/hooks\.slack\.com\/[^\s"'<>{}]+`,
-].join('|'), 'gi');
-const MARK = new RegExp(`~hidden:\\d+~(?:${SMART.source})*`, 'g');
+].join('|');
+/** The first alternative eats smart values and marks, so a token is never cut out of the middle of one. */
+const TOKEN = new RegExp(`(?<keep>${SMART.source}|~hidden:\\d+~)|${SECRET_TEXT}`, 'gi'), HAS_TOKEN = new RegExp(SECRET_TEXT, 'i');
+const MARK = /~hidden:\d+~/g;
 export class Vault {
-  #to = new Map<string, string>(); #back = new Map<string, string>();
+  #to = new Map<string, string>(); #back = new Map<string, string>(); #whole = new Map<string, string>();
   /** Rule text is untrusted: with a guessable mark, a URL that says `~hidden:1~` would equal the first real secret and look unchanged. */
   #nonce = Array.from(crypto.getRandomValues(new Uint32Array(2)), (n) => String(n).padStart(10, '0')).join('');
   hide(s: string): string {
-    if (this.#back.has(s)) return s; // already went through this vault
+    if (this.#back.has(s) || this.#whole.has(s)) return s; // exactly a mark this vault gave. Anything that only looks like one is hidden
     const known = this.#to.get(s); if (known) return known;
-    const m = `~hidden:${this.#nonce}${this.#to.size + 1}~${(s.match(SMART) ?? []).join('')}`; // smart values stay visible: they are data dependencies
-    this.#to.set(s, m); this.#back.set(m, s); return m;
+    const id = `~hidden:${this.#nonce}${this.#to.size + 1}~`, m = id + (s.match(SMART) ?? []).map(readable).join(''); // smart values stay visible: they are data dependencies
+    this.#to.set(s, m); this.#back.set(m, s); this.#whole.set(id, m); return m;
   }
   /** Tokens written inside a comment or a body: hides only the token. */
   hideTokens(s: string): string {
     return s.replace(TOKEN, (hit: string, ...rest: unknown[]) => {
       const g = rest[rest.length - 1] as { keep?: string; auth?: string; bearer?: string; userinfo?: string; assign?: string };
-      if (g.keep) return hit;
+      if (g.keep) return hit.startsWith('{{') && HAS_TOKEN.test(hit) ? this.hide(hit) : hit;
       const lead = g.auth ?? g.bearer ?? g.userinfo ?? g.assign ?? '';
       return lead + this.hide(hit.slice(lead.length));
     });
@@ -108,12 +112,19 @@ export class Vault {
     return v;
   }
   unmask<T>(v: T): T {
-    const go = (x: unknown): unknown => typeof x === 'string' ? this.#back.get(x) ?? x.replace(MARK, (m) => this.#back.get(m) ?? this.#restore(m))
+    const go = (x: unknown): unknown => typeof x === 'string' ? this.#restore(x)
       : Array.isArray(x) ? x.map(go) : isObj(x) ? Object.fromEntries(Object.entries(x).map(([k, y]) => [k, go(y)])) : x;
     return go(v) as T;
   }
-  /** A hidden token can be followed by a smart value that was never part of it. */
-  #restore(m: string): string { const id = m.slice(0, m.indexOf('~', 1) + 1), t = this.#back.get(id); return t === undefined ? m : t + m.slice(id.length); }
+  /** A mark goes back with its own smart values. The ones after it were never part of the secret. */
+  #restore(s: string): string {
+    let out = '', end = 0;
+    for (const { 0: id, index } of s.matchAll(MARK)) {
+      const m = this.#whole.get(id);
+      if (m && index >= end && s.startsWith(m, index)) { out += s.slice(end, index) + this.#back.get(m); end = index + m.length; }
+    }
+    return out + s.slice(end);
+  }
   /** Hides every secret this vault knows, wherever it appears in a text about the rule. */
   scrub(s: string): string {
     const marks = new Map<string, string>();
