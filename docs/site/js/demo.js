@@ -46,21 +46,3 @@ function draw() {
 }
 draw();
 
-// Background: staircases, like the logo, with a run that travels along each one.
-const svg = document.querySelector('#stairs'), W = 1440, H = 760;
-svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-for (let i = 0; i < 7; i++) {
-  let y = 200 + i * 130, d = `M-20 ${y}`;
-  for (let x = -20, k = i; x < W; k++) { x += [70, 110, 150][k % 3]; y -= [22, 34, 28][(k * 2 + i) % 3]; d += `H${x}V${y}`; }
-  for (const c of ['', 'p']) {
-    const p = document.createElementNS(svg.namespaceURI, 'path');
-    p.setAttribute('d', d); p.setAttribute('pathLength', 100); p.setAttribute('class', c); p.style.animationDelay = `${-i * 3.1}s`; svg.append(p);
-  }
-}
-
-// The video loads only when somebody asks for it, so nothing goes to YouTube before.
-document.querySelector('.video button').onclick = (e) => {
-  const f = document.createElement('iframe');
-  Object.assign(f, { className: 'video', title: 'ProofStep in two minutes', allow: 'autoplay; fullscreen; encrypted-media', referrerPolicy: 'strict-origin-when-cross-origin', src: 'https://www.youtube-nocookie.com/embed/c241mUM2kbA?autoplay=1' });
-  e.target.closest('.video').replaceWith(f); f.focus();
-};

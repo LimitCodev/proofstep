@@ -8,6 +8,7 @@
 </picture></p>
 
 <a href="https://www.youtube.com/watch?v=c241mUM2kbA"><img src="docs/img/readme/button-video.svg" height="60" alt="Watch the video"></a>
+<a href="https://unac-team-challenges.github.io/proofstep/"><img src="docs/img/readme/button-page.svg" height="60" alt="Explore the page"></a>
 <a href="JUDGES.md"><img src="docs/img/readme/button-try.svg" height="60" alt="Try it in Jira"></a>
 
 <a href="#what-it-finds-in-a-rule"><img src="docs/img/readme/menu-finds.svg" height="40" alt="Risks"></a>
