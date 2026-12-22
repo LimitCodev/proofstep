@@ -39,8 +39,8 @@ test('without WebAssembly the engine falls back to asm.js, and a crash gives it 
   assert.ok(e.engine<{ ok: boolean }>({ op: 'version' }).ok); assert.notEqual(require('../src/engine/asm'), first);
 });
 /** The app loaded on top of an engine whose calls go through `wrap`. */
-function appWith(t: TestContext, wrap: (real: Abi, p: number, n: number) => number) {
-  t.mock.method(console, 'error', () => {}); t.mock.method(console, 'log', () => {});
+function appWith(t: TestContext, wrap: (real: Abi, p: number, n: number) => number, errors: string[] = []) {
+  t.mock.method(console, 'error', (line: string) => { errors.push(line); }); t.mock.method(console, 'log', () => {});
   const Real = WebAssembly.Instance;
   t.mock.method(WebAssembly, 'Instance', function (m: WebAssembly.Module) {
     const x = new Real(m).exports as unknown as Abi;
@@ -50,16 +50,17 @@ function appWith(t: TestContext, wrap: (real: Abi, p: number, n: number) => numb
   return { ...(require('../src/resolvers') as typeof import('../src/resolvers')).handlers(), ...(require('../src/actions') as typeof import('../src/actions')) };
 }
 test('one rule that crashes the engine does not change the answer of the others', (t) => {
-  const { analyzeBatch, verifyBatch, verifyRule } = appWith(t, (x, p, n) => {
+  const errors: string[] = [], { analyzeBatch, verifyBatch, verifyRule } = appWith(t, (x, p, n) => {
     if (Buffer.from(x.memory.buffer, p, n).includes('BOOM')) throw new WebAssembly.RuntimeError('unreachable');
     return x.engine_run(p, n);
-  });
+  }, errors);
   const rule = fixture('tempting-rewrite').original as RuleJson, ok = toLogic(rule);
   const boom = { ...ok, components: [{ ...ok.components[0]!, value: 'BOOM' }] };
   const a = analyzeBatch({ payload: { v: 1, items: [ok, boom, ok].map((logic, ref) => ({ ref, logic })) } });
   assert.ok(a.ok); assert.deepEqual(a.data.results.map((r) => r.outcome), ['optimized', 'not_analyzed', 'optimized']);
   const v = verifyBatch({ payload: { v: 1, pairs: [ok, boom, ok].map((x, ref) => ({ ref, before: x, after: x })) } });
   assert.ok(v.ok); assert.deepEqual(v.data.results.map((r) => r.proof.verdict), ['proven', 'unknown', 'proven']);
+  assert.deepEqual(errors, ['analyze', 'verify'].map((name) => JSON.stringify({ name, error: 'ENGINE_CRASH' })), 'a crash inside a batch that answers is logged');
   const text = JSON.stringify({ ...rule, components: boom.components });
   assert.equal((verifyRule({ original_rule: text, candidate_rule: text }) as { error: string }).error, 'ENGINE_CRASH');
 });

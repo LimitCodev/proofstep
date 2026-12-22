@@ -20,7 +20,7 @@ app:
 
 permissions:
   scopes:
-    - read:jira-work             # field, status, type and priority names; approximate issue counts. Nothing else.
+    - read:jira-work             # the only one. This version makes no Jira API call with it
 
 modules:
   jira:globalPage:               # main entry: Apps > ProofStep
