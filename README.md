@@ -1,10 +1,10 @@
 <div align="center">
 
 <a href="https://devpost.com/software/proofstep-for-jira-change-a-rule-prove-nothing-broke"><picture>
-  <source media="(max-width: 700px) and (prefers-color-scheme: dark)" srcset="docs/img/readme/hero-narrow-dark.svg">
-  <source media="(max-width: 700px)" srcset="docs/img/readme/hero-narrow-light.svg">
-  <source media="(prefers-color-scheme: dark)" srcset="docs/img/readme/hero-dark.svg">
-  <img src="docs/img/readme/hero-light.svg" width="100%" alt="ProofStep. Change a Jira rule. Prove nothing broke. The original rule sets an incident to Highest, checks it and emails on-call. The rewrite checks first, stops, and the email is never sent.">
+  <source media="(max-width: 700px) and (prefers-color-scheme: light)" srcset="docs/img/readme/hero-narrow-light.svg">
+  <source media="(max-width: 700px)" srcset="docs/img/readme/hero-narrow-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/img/readme/hero-light.svg">
+  <img src="docs/img/readme/hero-dark.svg" width="100%" alt="ProofStep. Change a Jira rule. Prove nothing broke. The original rule sets an incident to Highest, checks it and emails on-call. The rewrite checks first, stops, and the email is never sent.">
 </picture></a>
 
 [![ci](https://github.com/unac-team-challenges/proofstep/actions/workflows/ci.yml/badge.svg)](https://github.com/unac-team-challenges/proofstep/actions/workflows/ci.yml)
