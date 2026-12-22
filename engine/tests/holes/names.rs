@@ -71,3 +71,12 @@ fn fields_with_several_values() {
     let (a, b) = drop_second(f("EQUALS", "1"), f("NOT_EQUAL", "2"));
     not_proven(&a, &b);
 }
+
+#[test]
+fn escapes_we_do_not_decode_are_never_read_as_letters() {
+    for (a, b) in [(r#"project = "\u0041BC""#, r#"project = "u0041BC""#), (r#"summary ~ "a\nb""#, r#"summary ~ "anb""#)] {
+        not_proven(&created(vec![jql(a), comment("x")]), &created(vec![jql(b), comment("x")]));
+    }
+    let same = created(vec![jql(r#"summary ~ "a\nb""#), comment("x")]);
+    proven(&same, &same);
+}

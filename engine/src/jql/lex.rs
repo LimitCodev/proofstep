@@ -21,9 +21,9 @@ pub(super) fn lex(s: &str) -> Option<Vec<(Tok, usize, usize)>> {
             i += 1;
             continue;
         }
-        if c == '{' {
+        if c == '{' || c == '\\' {
             return None;
-        } // smart value: caller treats the text as raw
+        } // smart value or escape outside quotes: caller treats the text as raw
         match c {
             '(' => {
                 out.push((Tok::L, p, end(i + 1)));
@@ -43,7 +43,11 @@ pub(super) fn lex(s: &str) -> Option<Vec<(Tok, usize, usize)>> {
                 loop {
                     let ch = b.get(j)?.1;
                     if ch == '\\' {
-                        t.push(b.get(j + 1)?.1);
+                        let e = b.get(j + 1)?.1;
+                        if !matches!(e, '\\' | '"' | '\'') {
+                            return None; // \n, \u0041...: not decoded, so the text stays raw
+                        }
+                        t.push(e);
                         j += 2;
                         continue;
                     }
@@ -66,7 +70,7 @@ pub(super) fn lex(s: &str) -> Option<Vec<(Tok, usize, usize)>> {
             }
             _ => {
                 let mut j = i;
-                while j < b.len() && !b[j].1.is_whitespace() && !"()=!<>~,\"'".contains(b[j].1) {
+                while j < b.len() && !b[j].1.is_whitespace() && !"()=!<>~,\"'\\".contains(b[j].1) {
                     j += 1
                 }
                 out.push((Tok::Word(s[p..end(j)].into()), p, end(j)));
