@@ -1,6 +1,8 @@
 // tests/envelope.test.ts - node --test envelope.test.ts (in the app the import is '../shared/envelope')
 import { test } from 'node:test'; import { strict as assert } from 'node:assert';
-import { parseExport, wrap, toLogic, fromLogic, Vault, batch, isRule, sameEnvelope, pair, quietSite, type RuleJson } from '../shared/envelope';
+import { parseExport, wrap, toLogic, fromLogic, batch, isRule, type RuleJson } from '../shared/envelope';
+import { Vault } from '../shared/vault';
+import { sameEnvelope, pair, quietSite } from '../shared/same';
 const hook = { id: '2', component: 'ACTION', type: 'jira.issue.outgoing.webhook', value: { url: 'https://x.example/{{issue.key}}?t=abc',
   headers: [{ id: 'h1', name: 'Authorization', value: 'Bearer s3cret' }, { name: 'X-Key', value: 'k3y' }, { id: 'h2', name: 'Content-Type', value: 'application/json' }] } };
 const rule: RuleJson = { id: 7, name: 'Notify', authorAccountId: 'acc-1', projects: [{ projectId: '1' }, { projectId: '2' }], actor: { type: 'ACCOUNT_ID', value: 'a' }, canOtherRuleTrigger: false,

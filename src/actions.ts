@@ -1,136 +1,15 @@
 // src/actions.ts - the tools Rovo and external MCP clients call. Text in, flat JSON out; Jira is never contacted.
-import { createHash } from 'node:crypto';
-import { LIMITS, type ActionError, type Cost, type ErrorCode, type ExplainCostOut, type Explained, type Node, type OptimizeRuleOut, type PathCost,
-  type Proof, type VerifyRuleOut, type Witness } from '../shared/contracts';
-import { fromLogic, isRule, pair, parseExport, sameEnvelope, toLogic, Vault, wrap, type Parsed, type RuleJson } from '../shared/envelope';
-import { analyzeOne, explain, verify, version } from './adapt';
-import { ANALYZE_BUDGET, ROUNDED, VERIFY_BUDGET } from './resolvers';
-import { codeOf, guard, hasRoundedNumber, repeatsKey } from './validate';
+import type { Cost, PathCost } from '../shared/contracts';
+import { fromLogic, isRule, parseExport, toLogic, wrap } from '../shared/envelope';
+import type { ExplainCostOut, OptimizeRuleOut, VerifyRuleOut } from '../shared/tool-contracts';
+import { Fail, PAGE, read } from './actions/input';
+import { prove } from './actions/prove';
+import { action, base, certificate, cost } from './actions/reply';
+import { cleaner, MAX_LIST, steps, tidyWitness } from './actions/text';
+import { analyzeOne } from './adapt';
+import { ANALYZE_BUDGET, ROUNDED } from './budgets';
+import { hasRoundedNumber } from './validate';
 
-const MAX_REPLY_BYTES = 100_000;
-const MAX_LIST = 20;
-const MAX_TEXT = 4_000;
-const PAGE = 'the ProofStep page (under Apps in Jira)';
-const HINT: Record<ErrorCode, string> = {
-  INVALID_INPUT: 'Send the rule as a JSON string.',
-  TOO_LARGE: `Rules over 60,000 characters only work in ${PAGE}. Open the export file there.`,
-  NOT_A_RULE: 'Paste one rule from a Jira Automation export. It needs "trigger" and "components".',
-  MORE_THAN_ONE_RULE: 'Send one rule at a time.',
-  OUT_OF_BUDGET: 'Too many cases to check. Keep the original rule.',
-  ENGINE_CRASH: 'This rule crashed the checker, so nothing was checked. Keep the original rule.',
-  ENGINE_UNAVAILABLE: 'The checker is down, so nothing was checked. Try again later.',
-  INTERNAL: 'Unexpected error, so nothing was checked. Try again.',
-};
-class Fail extends Error { constructor(readonly code: ErrorCode, readonly hint = HINT[code]) { super(code); } }
-
-// ---------- input ----------
-interface Input { text: string; parsed: Extract<Parsed, { ok: true }>; rule: RuleJson; repaired?: boolean }
-function read(args: Record<string, unknown>, name: string): Input {
-  let text = args[name], repaired = false;
-  const fail = (code: ErrorCode, hint = HINT[code]) => new Fail(code, `${name}: ${hint}`);
-  if (typeof text !== 'string' || !text.trim()) throw fail('INVALID_INPUT');
-  if (text.length > LIMITS.actionChars) throw fail('TOO_LARGE');
-  let parsed = parseExport(text);
-  if (!parsed.ok && parsed.code === 'NOT_JSON') { // Rovo's chat box turns " into curly quotes while typing. Only for text that isn't JSON as it came.
-    text = (text as string).replace(/[\u201c\u201d]/g, '"');
-    parsed = parseExport(text as string);
-    repaired = true;
-  }
-  if (!parsed.ok) throw fail('NOT_A_RULE', parsed.code === 'NOT_JSON'
-    ? 'This is not complete JSON. It may have been cut while copying. Do not repair it: ask for the whole rule again.' : undefined);
-  if (parsed.rules.length > 1) throw fail('MORE_THAN_ONE_RULE',
-    `This file has ${parsed.rules.length} rules. Send one: call again with a single entry of "rules", or open the file in ${PAGE}, pick a rule and select Copy for chat.`);
-  const rule = parsed.rules[0];
-  if (!isRule(rule)) throw fail('NOT_A_RULE');
-  try { guard(parsed.root, LIMITS.actionChars); } catch { throw fail('INVALID_INPUT', 'This JSON is nested too deeply or uses a reserved key. Send the rule exactly as Jira exported it.'); }
-  if (repeatsKey(text as string, parsed.root)) throw fail('INVALID_INPUT', 'This JSON has the same key twice in one object. Send the rule exactly as Jira exported it.');
-  return { text: text as string, parsed, rule, repaired };
-}
-
-/** Both sides are already here, so the engine compares the real strings. Masking adds nothing here and marks change on every run. */
-class NoMask extends Vault { override mask<T>(v: T): T { return v; } }
-
-/** What sits next to the rule, such as `connections`, can also change what it does. */
-const besides = ({ root, shape }: Input['parsed']): RuleJson => ({ wrapper: Object.fromEntries(shape === 'rule' ? []
-  : Object.entries(root).filter(([k, v]) => !['rule', 'rules', 'cloud'].includes(k) && !(Array.isArray(v) && !v.length))) }) as unknown as RuleJson;
-
-/** Curly quotes inside a text and around it look the same, so a repaired rule may not be the one in Jira. */
-const REPAIRED: Proof = { verdict: 'unknown', reason: ROUNDED.reason,
-  detail: `the chat changed the quotes in this JSON, so we can't be sure it is the same rule. No difference was found. To prove it, use ${PAGE}` };
-
-function prove(a: Input, b: Input): Proof {
-  const p = pair(a.rule, b.rule, new NoMask());
-  if (p.stop) return p.stop;
-  const around = sameEnvelope(besides(a.parsed), besides(b.parsed));
-  if (!around.same) return { verdict: 'unknown', reason: 'SCOPE_CHANGED', detail: 'what the files carry next to the rule, such as connections, is not the same' };
-  if (hasRoundedNumber([a.parsed.root, b.parsed.root])) return ROUNDED;
-  const proof = verify(p.before, p.after, { budget: VERIFY_BUDGET });
-  return proof.verdict === 'proven' && (a.repaired || b.repaired) ? REPAIRED : proof;
-}
-
-// ---------- output ----------
-/** Rule text goes back to a language model: no links, no tokens, nothing invisible, and short. */
-const cleaner = (...rules: RuleJson[]) => {
-  const vault = new Vault(), links: string[] = [];
-  for (const r of rules) vault.mask(toLogic(r));   // learns secrets by their key; in an effect's text the key may be gone
-  return (s: string, max = 300): string => {
-    const whole = vault.scrub(s);                 // before cutting: half a secret would not be recognized
-    const cut = whole.length > MAX_TEXT ? whole.slice(0, MAX_TEXT).replace(/\S*$/, '…') : whole; // never shows half a token
-    const t = vault.hideTokens(cut).replace(/~hidden:\d+~/g, '(hidden value)')
-      .replace(/\b[a-z][a-z0-9+.-]{0,30}:\/\/[^\s"'<>]+/gi, (url) => `[link ${(links.includes(url) ? links.indexOf(url) : links.push(url) - 1) + 1}]`)
-      .replace(/[\p{Cc}\p{Cf}\p{Co}\p{Cs}\p{Zl}\p{Zp}]/gu, (c) => `\\u{${c.codePointAt(0)!.toString(16)}}`);
-    return t.length > max ? `${t.slice(0, max)}…` : t;
-  };
-};
-type Clean = ReturnType<typeof cleaner>;
-
-function tidyWitness(w: Witness, clean: Clean): Witness {
-  const list = (l: string[]) => [...l.slice(0, MAX_LIST).map((s) => clean(s)), ...(l.length > MAX_LIST ? [`and ${l.length - MAX_LIST} more`] : [])];
-  const before = list(w.before), after = list(w.after);
-  if (JSON.stringify(before) === JSON.stringify(after)) after.push('(differs from the original in a part that is hidden or shortened here)');
-  return { given: w.given.slice(0, MAX_LIST).map((g) => ({ name: clean(g.name), value: clean(g.value) })), before, after, model: clean(w.model) };
-}
-
-const path = (c: PathCost): string => c.perItem ? `${c.base} + ${c.perItem} per item` : `${c.base}`;
-function steps(c: Cost | null | undefined): string {
-  if (!c) return 'not counted: part of this rule is not supported';
-  const low = path(c.cheapest), high = path(c.dearest);
-  return `${c.atLeast ? 'at least ' : ''}${low === high ? low : `${low} to ${high}`}${c.cheapest.perItem || c.dearest.perItem ? '' : ' per run'}`;
-}
-function countNodes(rule: RuleJson): number {
-  let n = 0;
-  const todo: unknown[] = [rule.trigger, ...rule.components];
-  while (todo.length) {
-    const x = todo.pop() as Node | null; n++;
-    for (const kids of [x?.children, x?.conditions]) if (Array.isArray(kids)) todo.push(...kids);
-  }
-  return n;
-}
-const base = (rule: RuleJson, clean: Clean, ...seen: Explained[]) => {
-  const unsupported = [...new Map(seen.flatMap((e) => e.opaque).map((o) => [`${o.id} ${o.type}`, { id: clean(o.id, 80), type: clean(o.type, 80) }])).values()];
-  return { components_seen: countNodes(rule), unsupported: unsupported.slice(0, MAX_LIST), engine: version().engine };
-};
-const cost = (rule: RuleJson): Explained => explain(toLogic(rule), { budget: VERIFY_BUDGET });
-/** Over what the engine compared, unmasked: marks change on every run. A fingerprint to compare, not a signature. */
-const certificate = (before: RuleJson, after: RuleJson): string =>
-  createHash('sha256').update(`${JSON.stringify(toLogic(before))}\0${JSON.stringify(toLogic(after))}\0${version().engine}`).digest('hex');
-
-function action<T extends object>(name: string, run: (args: Record<string, unknown>) => T) {
-  return (args: unknown): T | ActionError => {
-    try {
-      const out = run((args ?? {}) as Record<string, unknown>);
-      if (Buffer.byteLength(JSON.stringify(out)) > MAX_REPLY_BYTES) throw new Fail('TOO_LARGE', `The answer is too long for a chat. Use ${PAGE} for this rule.`);
-      console.info(JSON.stringify({ name, ok: true, ...('verdict' in out && { verdict: out.verdict }) })); // never the rule
-      return out;
-    } catch (e) {
-      const error = e instanceof Fail ? e.code : codeOf(e);
-      console.error(JSON.stringify({ name, error }));
-      return { error, hint: e instanceof Fail ? e.hint : HINT[error] };
-    }
-  };
-}
-
-// ---------- tools ----------
 export const verifyRule = action<VerifyRuleOut>('verify_rule', (args) => {
   const a = read(args, 'original_rule'), b = read(args, 'candidate_rule');
   const proof = prove(a, b), clean = cleaner(a.rule, b.rule), ca = cost(a.rule), cb = cost(b.rule);

@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import type { RuleResult } from '../../../shared/contracts';
-import { fromLogic, toLogic, type RuleJson, type Vault } from '../../../shared/envelope';
-import { OUTCOME, rule as T } from './copy';
+import { fromLogic, toLogic, type RuleJson } from '../../../shared/envelope';
+import type { Vault } from '../../../shared/vault';
+import { OUTCOME } from './copy/results';
+import { rule as T } from './copy/rule';
 import { pretty } from './read';
-import { OUTCOME_MARK } from './Results';
-import { Assumptions, Button, Counterexample, StatusMark, Steps, Title, useSteps } from './ui';
-import { cost, why } from './words';
+import { Button, OUTCOME_MARK, StatusMark, Title } from './ui/basics';
+import { Assumptions, Counterexample } from './ui/proof';
+import { Steps, useSteps } from './ui/steps';
+import { cost, why } from './words/summary';
 
 export function Rule({ rule, name, result: r, vault, onBack }: { rule: RuleJson; name: string; result: RuleResult; vault: Vault; onBack: () => void }) {
   const [copied, setCopied] = useState<'no' | 'yes' | 'blocked'>('no');

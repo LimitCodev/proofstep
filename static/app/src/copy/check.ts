@@ -1,0 +1,27 @@
+import { n } from './count';
+
+export const check = {
+  back: 'Back', title: 'Check a rewrite', lead: 'Add two versions of a rule. We look for a case where they differ.',
+  side: { before: 'Original', after: 'Rewrite' },
+  paste: 'Drop a file or paste JSON', chooseFile: 'Choose file', editJson: 'Edit as JSON', hideJson: 'Hide JSON', clear: 'Clear',
+  json: (side: string) => `${side} rule as JSON`, file: (side: string) => `Choose a file for the ${side.toLowerCase()}`,
+  ruleFor: (side: string) => `${side} rule`, filter: 'Filter by name', filterFor: (side: string) => `Filter ${side.toLowerCase()} rules by name`,
+  chooseRule: 'Choose a rule', unnamed: 'Unnamed rule',
+  copyLeft: 'Start from the original', check: 'Check', checking: 'Checking…',
+  breakIt: 'Break it for me',
+  removed: (step: string) => `We removed this step from the rewrite: ${step}.`, swapped: (a: string, b: string) => `We swapped two steps in the rewrite: ${a}, and ${b}.`,
+  nowCheck: 'Select Check to see if it matters.',
+  tempting: 'Load a tempting example', fixed: 'Load the fixed version',
+  badJson: (line?: number) => `This isn't valid JSON${line ? ` (line ${n(line)})` : ''}.`,
+  pick: (count: number) => `Choose a rule. This file has ${n(count)}.`,
+  missing: { before: 'Add the original rule.', after: 'Add the rewritten rule.' },
+  proven: (cases: number) => `We checked ${n(cases)} ${cases === 1 ? 'case' : 'cases'} and found no difference.`,
+  identical: 'Both sides hold the same rule. Did you pick the two versions you wanted?',
+  differ: 'Here is a case where they differ', dont: "Don't import this version.",
+  onPurpose: 'Changed it on purpose? This is one difference. There may be others.',
+  unproven: 'Treat the rewrite as unproven.', note: (t: string) => `Checker's note: ${t}.`,
+  steps: (a: string, b: string) => (a === b ? `${a} steps per run in both` : `Steps per run: ${a} before, ${b} after`),
+  failed: "We couldn't check these rules", failedBody: "The checker isn't available right now. Your rules weren't changed.", retry: 'Try again',
+  tooLarge: 'These rules are too large to check in one go.', badInput: "The checker couldn't read one of these rules. Check that both are complete.",
+  technical: 'Technical details', answer: 'Answer',
+};

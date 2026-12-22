@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import samples from '../../../fixtures/sample-export.json?raw';
-import { Vault } from '../../../shared/envelope';
-import { Check, emptySide, type Sides } from './Check';
-import { start } from './copy';
-import { readText, type Source } from './read';
+import { Vault } from '../../../shared/vault';
+import { Check } from './Check';
+import { start } from './copy/start';
+import { readText, type File_ } from './read';
 import { Results } from './Results';
+import { emptySide, type Sides } from './sides';
 import { Start } from './Start';
 
-export type File_ = { name: string; sample: boolean; source: Source };
 type Screen = { at: 'start' } | { at: 'check' } | { at: 'results'; file: File_ };
 
 export function App() {
