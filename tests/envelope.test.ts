@@ -42,7 +42,8 @@ test('pair: one Vault for both sides, and the scope first', () => {
   const other = structuredClone(rule); (other.components[0].value as { url: string }).url = 'https://evil.example/{{issue.key}}?t=abc';
   const p = pair(rule, other); assert.equal(p.stop, undefined); assert.notDeepEqual(p.before, p.after);
   const one = (r: RuleJson) => new Vault().mask(toLogic({ ...r, components: [r.components[0]] }));
-  assert.deepEqual(one(rule), one(other), 'two Vaults would hide the change');
+  assert.notDeepEqual(one(rule), one(rule), 'marks of two Vaults never match, so mixing them cannot hide a change');
+  assert.notDeepEqual(one(rule), one(other));
   assert.equal(pair(rule, { ...rule, actor: null }).stop?.reason, 'SCOPE_CHANGED');
 });
 test('quietSite needs the whole export', () => {

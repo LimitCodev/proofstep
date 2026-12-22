@@ -13,7 +13,7 @@ scripts/check.sh engine   # only Rust
 scripts/check.sh app      # only TypeScript
 ```
 
-After changing any file in `engine/src`, run `npm run engine` and commit the generated files with it.
+After changing any file in `engine/src`, run `npm run engine` and commit the generated files with it. It builds in a fixed container (podman or docker), so CI can rebuild them and compare every byte.
 
 ## Layout
 | Folder | What it holds |
