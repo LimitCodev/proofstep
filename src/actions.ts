@@ -26,10 +26,15 @@ class Fail extends Error { constructor(readonly code: ErrorCode, readonly hint =
 // ---------- input ----------
 interface Input { text: string; parsed: Extract<Parsed, { ok: true }>; rule: RuleJson }
 function read(args: Record<string, unknown>, name: string): Input {
-  const text = args[name], fail = (code: ErrorCode, hint = HINT[code]) => new Fail(code, `${name}: ${hint}`);
+  let text = args[name];
+  const fail = (code: ErrorCode, hint = HINT[code]) => new Fail(code, `${name}: ${hint}`);
   if (typeof text !== 'string' || !text.trim()) throw fail('INVALID_INPUT');
   if (text.length > LIMITS.actionChars) throw fail('TOO_LARGE');
-  const parsed = parseExport(text);
+  let parsed = parseExport(text);
+  if (!parsed.ok && parsed.code === 'NOT_JSON') { // Rovo's chat box turns " into curly quotes while typing. Only for text that isn't JSON as it came.
+    text = (text as string).replace(/[\u201c\u201d]/g, '"');
+    parsed = parseExport(text as string);
+  }
   if (!parsed.ok) throw fail('NOT_A_RULE', parsed.code === 'NOT_JSON'
     ? 'This is not complete JSON. It may have been cut while copying. Do not repair it: ask for the whole rule again.' : undefined);
   if (parsed.rules.length > 1) throw fail('MORE_THAN_ONE_RULE',
@@ -37,8 +42,8 @@ function read(args: Record<string, unknown>, name: string): Input {
   const rule = parsed.rules[0];
   if (!isRule(rule)) throw fail('NOT_A_RULE');
   try { guard(parsed.root, LIMITS.actionChars); } catch { throw fail('INVALID_INPUT', 'This JSON is nested too deeply or uses a reserved key. Send the rule exactly as Jira exported it.'); }
-  if (repeatsKey(text, parsed.root)) throw fail('INVALID_INPUT', 'This JSON has the same key twice in one object. Send the rule exactly as Jira exported it.');
-  return { text, parsed, rule };
+  if (repeatsKey(text as string, parsed.root)) throw fail('INVALID_INPUT', 'This JSON has the same key twice in one object. Send the rule exactly as Jira exported it.');
+  return { text: text as string, parsed, rule };
 }
 
 /** Both sides are already here, so the engine compares the real strings. Masking adds nothing here and marks change on every run. */

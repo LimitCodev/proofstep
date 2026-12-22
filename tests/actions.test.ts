@@ -153,3 +153,10 @@ test('a long hostile text does not hold the function', () => {
   for (const c of ['a', 'a.', 'token', 'x:/']) verify(text(made(comment(c.repeat(55_000 / c.length)))), text(made(comment('b'))));
   assert.ok(performance.now() - start < 3000, `${performance.now() - start} ms`);
 });
+
+test('curly quotes from a chat box: same answer, and quotes that belong to a text stay', () => {
+  const curly = (x: unknown) => { let open = false; return text(x).replace(/"/g, () => ((open = !open) ? '\u201c' : '\u201d')); };
+  assert.equal(verify(curly(tempting.original), curly(tempting.rewrite)).verdict, 'refuted');
+  assert.equal(verify(curly(tempting.original), curly(tempting.fixed)).verdict, 'proven');
+  assert.notEqual(verify(text(made(comment('a \u201cb\u201d'))), text(made(comment('a "b"')))).verdict, 'proven');
+});
