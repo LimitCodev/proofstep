@@ -1,0 +1,151 @@
+# ProofStep - Forge manifest. Check it with `npm run manifest`.
+app:
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000   # written by `forge register`
+  runtime:
+    name: nodejs24.x
+    architecture: arm64
+    memoryMB: 512
+  compatibility:                 # one Jira installation, one MCP endpoint
+    jira:
+      required: true
+  rovo:                          # required with rovo:mcp from 2027-01-05
+    tag: rulediff                # max 8 characters
+    description: Compares two versions of a Jira Automation rule and finds a case where they differ.   # max 100
+    keywords:                    # max 50 characters in total
+      - automation
+      - flow
+      - rule
+      - verify
+      - steps
+
+permissions:
+  scopes:
+    - read:jira-work             # field, status, type and priority names; approximate issue counts. Nothing else.
+
+modules:
+  jira:globalPage:               # main entry: Apps > ProofStep
+    - key: home
+      title: ProofStep
+      icon: resource:icons;proofstep.svg
+      resource: app
+      resolver:
+        function: resolver
+
+  jira:adminPage:                # "Get started" button in Manage apps, same screen
+    - key: get-started
+      title: ProofStep
+      icon: resource:icons;proofstep.svg
+      useAsGetStarted: true
+      resource: app
+      resolver:
+        function: resolver
+      displayConditions:
+        isAdmin: true
+
+  action:
+    - key: verify_rule
+      name: Verify a rule rewrite
+      function: verifyRule
+      actionVerb: GET
+      description: >-
+        Checks whether two Jira Automation rules (flows, as JSON) do the same thing. Returns proven,
+        refuted with a counterexample, or unknown with the reason. Use before importing
+        any rewritten rule. Read-only.
+      inputs:
+        original_rule:
+          title: Original rule JSON
+          type: string
+          required: true
+          description: One rule, or an export file with exactly one rule, as unmodified JSON text. Max 60000 characters.
+        candidate_rule:
+          title: Candidate rule JSON
+          type: string
+          required: true
+          description: The rewritten rule to check, as JSON text. Max 60000 characters.
+
+    - key: explain_cost
+      name: Explain rule cost
+      function: explainCost
+      actionVerb: GET
+      description: >-
+        Counts the billed steps of one Jira Automation rule (JSON) for each path it can take and
+        names the components that cost most. Use when asked why a rule is expensive. Read-only.
+      inputs:
+        rule:
+          title: Rule JSON
+          type: string
+          required: true
+          description: One rule, or an export file with exactly one rule, as unmodified JSON text. Max 60000 characters.
+        monthly_runs:
+          title: Runs per month
+          type: integer
+          required: false
+          description: Expected runs per month. Omit it when unknown; never guess.
+
+    - key: optimize_rule
+      name: Optimize a rule
+      function: optimizeRule
+      actionVerb: GET
+      description: >-
+        Rewrites one Jira Automation rule (JSON) to use fewer billed steps and returns it only if
+        equivalence was proven. Otherwise returns the rule unchanged with the reason. Changes
+        nothing in Jira. Read-only.
+      inputs:
+        rule:
+          title: Rule JSON
+          type: string
+          required: true
+          description: One rule, or an export file with exactly one rule, as unmodified JSON text. Max 60000 characters.
+
+  rovo:mcp:
+    - key: proofstep-mcp
+      name: ProofStep
+      tools:
+        - verify_rule
+        - explain_cost
+        - optimize_rule
+
+  rovo:agent:
+    - key: proofstep-agent
+      name: ProofStep
+      description: Checks whether two versions of a Jira Automation rule do the same thing, and explains what a rule costs.
+      icon: resource:icons;proofstep.svg
+      prompt: resource:agent;prompt.txt
+      conversationStarters:
+        - Is this rewritten rule equivalent to my original?
+        - Why does this automation rule use so many steps?
+        - Rewrite this rule with fewer steps.
+      actions:
+        - verify_rule
+        - explain_cost
+        - optimize_rule
+
+  function:
+    - key: resolver
+      handler: index.resolver
+      timeoutSeconds: 25
+      runtime:
+        memoryMB: 1024
+    - key: verifyRule
+      handler: index.verifyRule
+      timeoutSeconds: 20
+      runtime:
+        memoryMB: 1024
+    - key: explainCost
+      handler: index.explainCost
+      timeoutSeconds: 20
+      runtime:
+        memoryMB: 1024
+    - key: optimizeRule
+      handler: index.optimizeRule
+      timeoutSeconds: 20
+      runtime:
+        memoryMB: 1024
+
+resources:
+  - key: app
+    path: static/app/dist
+  - key: agent
+    path: resources/agent
+  - key: icons
+    path: icons
