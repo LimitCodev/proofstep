@@ -27,7 +27,8 @@ test('a link with a secret inside is hidden whole', () => {
   assert.match(v.counterexample!.before[0]!, /go to \[link 1\] now/);
 });
 test('the agent and the skill name buttons that exist', async () => {
-  const { check, results, start } = await import('../static/app/src/copy');
+  const { check } = await import('../static/app/src/copy/check'), { results } = await import('../static/app/src/copy/results');
+  const { start } = await import('../static/app/src/copy/start');
   for (const f of ['resources/agent/prompt.txt', 'skills/proofstep/SKILL.md'])
     for (const button of [start.check, check.editJson, results.prepare]) assert.ok(readFileSync(f, 'utf8').includes(button), `${f}: ${button}`);
 });
