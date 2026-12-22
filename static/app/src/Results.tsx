@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Outcome, RuleResult } from '../../../shared/contracts';
-import type { Vault } from '../../../shared/envelope';
+import type { Vault } from '../../../shared/vault';
 import type { File_ } from './App';
 import type { CallFailed } from './api';
 import { check, OUTCOME, results as T, rule as R } from './copy';

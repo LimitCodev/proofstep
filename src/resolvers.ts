@@ -1,14 +1,11 @@
 // src/resolvers.ts - what the interface can call. Every answer is a Reply: expected errors travel as data.
 import type { Logic, Proof, Reply, Resolvers, RuleResult } from '../shared/contracts';
 import { analyzeOne, explain, verify, version } from './adapt';
+import { ANALYZE_BUDGET, ROUNDED, VERIFY_BUDGET } from './budgets';
 import { backend, EngineUnavailable } from './engine';
 import { analyzeInput, Bad, codeOf, explainInput, hasRoundedNumber, healthInput, verifyInput } from './validate';
 
-export const VERIFY_BUDGET = 300_000;              // cases per rule. Slowest rule tried: 0.4 s with Wasm, 2.1 s with asm.js
-export const ANALYZE_BUDGET = 100_000;             // spent once per rewrite tried. Slowest rule tried: 0.6 s and 3.4 s
 const SOFT_LIMIT_MS = 12_000;                      // the function dies at 25 s and would lose the whole batch
-
-export const ROUNDED = { verdict: 'unknown', reason: 'UNSUPPORTED_VALUE', detail: 'a number is too large to compare exactly' } as const satisfies Proof;
 
 function analyzeSafely(ref: number, logic: Logic): RuleResult {
   if (hasRoundedNumber(logic)) return { ref, outcome: 'not_analyzed', rewrites: [], refused: [], skipped: [], opaque: [], warnings: [], proof: ROUNDED };

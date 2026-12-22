@@ -1,6 +1,8 @@
 // Batches, retries and the final file. The server is asked, but every doubt ends in "not checked", never in "same".
 import { LIMITS, type Logic, type Proof, type RuleResult } from '../../../shared/contracts';
-import { batch, fromLogic, pair, toLogic, wrap, type Parsed, type RuleJson, type Vault } from '../../../shared/envelope';
+import { batch, fromLogic, toLogic, wrap, type Parsed, type RuleJson } from '../../../shared/envelope';
+import { pair } from '../../../shared/same';
+import type { Vault } from '../../../shared/vault';
 import { call, CallFailed } from './api';
 import { HIDDEN, readText } from './read';
 

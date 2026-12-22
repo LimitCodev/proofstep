@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { RuleResult } from '../../../shared/contracts';
-import { fromLogic, toLogic, type RuleJson, type Vault } from '../../../shared/envelope';
+import { fromLogic, toLogic, type RuleJson } from '../../../shared/envelope';
+import type { Vault } from '../../../shared/vault';
 import { OUTCOME, rule as T } from './copy';
 import { pretty } from './read';
 import { OUTCOME_MARK } from './Results';

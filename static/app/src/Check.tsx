@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import tempting from '../../../fixtures/tempting-rewrite.json?raw';
 import type { Cost, Logic, Node, Proof } from '../../../shared/contracts';
-import { toLogic, type RuleJson, type Vault } from '../../../shared/envelope';
+import { toLogic, type RuleJson } from '../../../shared/envelope';
+import type { Vault } from '../../../shared/vault';
 import { call, CallFailed } from './api';
 import { check as T, FILE_ERROR, VERDICT } from './copy';
 import { checkPair, type Checked } from './flow';

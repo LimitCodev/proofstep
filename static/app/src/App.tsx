@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import samples from '../../../fixtures/sample-export.json?raw';
-import { Vault } from '../../../shared/envelope';
+import { Vault } from '../../../shared/vault';
 import { Check, emptySide, type Sides } from './Check';
 import { start } from './copy';
 import { readText, type Source } from './read';

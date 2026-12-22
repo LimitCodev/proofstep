@@ -1,7 +1,9 @@
 // One table with every text that once let a secret through, broke a mark or hid something from the engine.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pair, toLogic, Vault, type RuleJson } from '../shared/envelope';
+import { pair } from '../shared/same';
+import { toLogic, type RuleJson } from '../shared/envelope';
+import { Vault } from '../shared/vault';
 import { verify } from '../src/adapt';
 
 const S = 'c4nary1secret0';                       // the secret in every row

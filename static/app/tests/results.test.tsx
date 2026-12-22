@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Vault, type RuleJson } from '../../../shared/envelope';
+import { Vault } from '../../../shared/vault';
+import type { RuleJson } from '../../../shared/envelope';
 import { buildFinal, inBatches } from '../src/flow';
 import { readText } from '../src/read';
 import { calls, invoke, jsonFile, open, real, sample } from './helpers';
