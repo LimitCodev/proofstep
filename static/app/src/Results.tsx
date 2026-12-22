@@ -10,7 +10,7 @@ import { Button, Notice, StatusMark, Technical, Title, type Status } from './ui'
 import { cost } from './words';
 
 export const OUTCOME_MARK: Record<Outcome, Status> = { optimized: 'verified', kept: 'review', already_minimal: 'neutral', not_analyzed: 'unknown' };
-const PAGE = 200;
+const PAGE = 200, LONG = 20; // with more rules than LONG, the download is off the screen
 type Show = keyof typeof T.showing;
 type Prep = { k: 'idle' } | { k: 'working'; done: number; total: number } | { k: 'failed'; code: string } | { k: 'ready'; file: FinalFile };
 const saved = (r?: RuleResult) => (r?.before && r.after ? [r.before.dearest.base - r.after.dearest.base, r.before.dearest.perItem - r.after.dearest.perItem] : [0, 0]) as [number, number];
@@ -26,7 +26,7 @@ export function Results({ file, vault, onBack, onCheck }: { file: File_; vault: 
   const [open, setOpen] = useState<number | null>(null);
   const [query, setQuery] = useState(''), [show, setShow] = useState<Show>('all'), [page, setPage] = useState(0);
   const job = useRef<AbortController>(null), building = useRef<AbortController>(null);
-  const rows = useRef(new Map<number, HTMLButtonElement>()), cameFrom = useRef<number | null>(null);
+  const rows = useRef(new Map<number, HTMLButtonElement>()), cameFrom = useRef<number | null>(null), end = useRef<HTMLElement>(null);
   const name = (ref: number) => String(rules[ref]!.name || check.unnamed);
 
   const run = async (refs: number[]) => {
@@ -61,6 +61,7 @@ export function Results({ file, vault, onBack, onCheck }: { file: File_; vault: 
   const pick = (ref: number, on: boolean) => { building.current?.abort(); setPrep({ k: 'idle' }); setPicks((p) => ({ ...p, [ref]: on })); };
 
   const prepare = async () => {
+    if (prep.k === 'working') return; // not `disabled`, so that the keyboard focus stays on the button
     const c = new AbortController();
     building.current?.abort(); building.current = c;
     setPrep({ k: 'working', done: 0, total: include.length });
@@ -110,7 +111,7 @@ export function Results({ file, vault, onBack, onCheck }: { file: File_; vault: 
       {phase === 'running' && (
         <div className="late flex flex-wrap items-center gap-x-4 gap-y-2">
           <p className="font-semibold">{T.loading(total)}</p>
-          <progress className="h-1.5 w-48 accent-running" max={total} value={seen} aria-label={T.loading(total)} />
+          <progress className="h-1.5 w-48" max={total} value={seen} aria-label={T.loading(total)} />
           <p className="text-subtle tabular-nums">{T.done(seen, total)}</p>
           <Button kind="link" onClick={() => { job.current?.abort(); setPhase('stopped'); }}>{T.cancel}</Button>
         </div>
@@ -140,6 +141,7 @@ export function Results({ file, vault, onBack, onCheck }: { file: File_; vault: 
           {phase !== 'running' && (
             <ul className="flex flex-wrap gap-x-6 gap-y-1">
               {tally.map(([o, x]) => <li key={o} className={`flex items-center gap-2 ${o === 'optimized' ? 'text-base font-semibold' : ''}`}><StatusMark s={OUTCOME_MARK[o]} />{T.tally(o, x)}</li>)}
+              {total > LONG && optimized.length > 0 && <li className="ml-auto"><Button kind="link" onClick={() => { end.current?.scrollIntoView?.(); end.current?.querySelector('button')?.focus(); }}>{T.jump}</Button></li>}
             </ul>
           )}
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
@@ -168,7 +170,7 @@ export function Results({ file, vault, onBack, onCheck }: { file: File_; vault: 
                       {r ? <button type="button" ref={(b) => { if (b) rows.current.set(ref, b); else rows.current.delete(ref); }} className="cursor-pointer rounded-sm text-left font-medium text-link hover:underline" onClick={() => { cameFrom.current = ref; setOpen(ref); }}>{name(ref)}</button> : name(ref)}
                       {hook && <p className="max-w-prose pt-1 text-subtle">{R.warning.INCOMING_WEBHOOK}</p>}
                     </td>
-                    <td className="py-2.5 pr-4 whitespace-nowrap tabular-nums">{r?.outcome === 'optimized' ? T.change(cost(r.before), cost(r.after)) : cost(r?.before)}</td>
+                    <td className="py-2.5 pr-4 tabular-nums md:min-w-56">{r?.outcome === 'optimized' ? T.change(cost(r.before), cost(r.after)) : cost(r?.before)}</td>
                     <td className="py-2.5">
                       {r ? <span className="flex gap-2 whitespace-nowrap"><span className="pt-0.5"><StatusMark s={OUTCOME_MARK[r.outcome]} /></span>{OUTCOME[r.outcome]}</span> : phase !== 'running' || lost.has(ref) ? <span className="text-subtle">{T.notChecked}</span> : null}
                     </td>
@@ -189,9 +191,9 @@ export function Results({ file, vault, onBack, onCheck }: { file: File_; vault: 
       )}
 
       {phase !== 'running' && optimized.length > 0 && (
-        <section className="grid justify-items-start gap-4" aria-label={T.prepare}>
+        <section ref={end} className="grid justify-items-start gap-4" aria-label={T.prepare}>
           <div className="flex flex-wrap items-center gap-4">
-            {prep.k !== 'ready' && <Button kind="primary" disabled={!include.length || prep.k === 'working'} onClick={prepare}>{T.prepare}</Button>}
+            {prep.k !== 'ready' && <Button kind="primary" disabled={!include.length} aria-disabled={prep.k === 'working'} onClick={prepare}>{T.prepare}</Button>}
             {prep.k === 'working' ? <p className="flex items-center gap-2 tabular-nums"><StatusMark s="running" />{T.preparing(prep.done, prep.total)}</p>
               : prep.k !== 'ready' && <p className="text-subtle">{T.selected(include.length)}</p>}
           </div>
