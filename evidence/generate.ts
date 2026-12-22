@@ -172,7 +172,7 @@ export function makePair(seed: number): { before: Logic; after: Logic; edits: st
 interface Vocabulary { names: string[]; ids: string[]; literals: Map<string, { how: string; text: string }[]> }   // keyed by field reference
 export function vocabulary(...rules: Logic[]): Vocabulary {
   const literals: Vocabulary['literals'] = new Map(), add = (ref: string, how: string, text?: string) => { const k = ref.toLowerCase(), l = literals.get(k) ?? []; if (text !== undefined && !l.some((x) => x.how === how && x.text === text)) l.push({ how, text }); literals.set(k, l); };
-  const jql = (s: string) => { const walk = (q: ReturnType<typeof parseJql>): void => { if (q.op === 'and' || q.op === 'or') q.of.forEach(walk); else if (q.op === 'not') walk(q.of); else if (q.op !== 'opaque') { add(q.field, 'JQL'); q.values.forEach((v) => add(q.field, 'JQL', v)); } }; try { walk(parseJql(s.replace(/\{\{.*?\}\}/g, 'High'))); } catch { /* unreadable: the interpreter reports it */ } };
+  const jql = (s: string) => { const walk = (q: ReturnType<typeof parseJql>): void => { if (q.op === 'and' || q.op === 'or') q.of.forEach(walk); else if (q.op === 'not') walk(q.of); else if ('values' in q) { add(q.field, 'JQL'); q.values.forEach((v) => add(q.field, 'JQL', v)); } }; try { walk(parseJql(s.replace(/\{\{.*?\}\}/g, 'High'))); } catch { /* unreadable: the interpreter reports it */ } };
   const walk = (n: Node) => {
     const v = (n.value ?? {}) as Record<string, never>;
     if (typeof n.value === 'string' && isJql(n)) jql(n.value);

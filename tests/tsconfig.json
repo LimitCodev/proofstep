@@ -1,1 +1,1 @@
-{ "extends": "../tsconfig.json", "compilerOptions": { "resolveJsonModule": true }, "include": [".", "../src", "../shared"] }
+{ "extends": "../tsconfig.json", "compilerOptions": { "resolveJsonModule": true }, "include": [".", "../evidence", "../src", "../shared"] }
