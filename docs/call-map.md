@@ -377,7 +377,7 @@ Which file uses which file, and the names it takes from it. Written by `node too
   - `exec/compile_seq.rs`: compile_seq
   - `exec/cond.rs`: cond_test
   - `exec/context.rs`: Base, Ctx, Cx
-  - `exec/hash.rs`: fnv
+  - `exec/hash.rs`: digest
   - `exec/jql_test.rs`: member_test
   - `exec/prog.rs`: Prog
   - `exec/reader.rs`: Reader
@@ -390,7 +390,7 @@ Which file uses which file, and the names it takes from it. Written by `node too
 - **exec/compile_action.rs**
   - `exec/action.rs`: action_steps, readable, reads, role_of
   - `exec/context.rs`: Cx
-  - `exec/hash.rs`: fnv
+  - `exec/hash.rs`: digest
   - `exec/names.rs`: field_ref, ns_of, simple_literal
   - `exec/prog.rs`: Eff, Role, Write, X
   - `exec/residue.rs`: others, residue_text, via
@@ -401,7 +401,7 @@ Which file uses which file, and the names it takes from it. Written by `node too
   - `exec/compile_action.rs`: compile_action
   - `exec/cond.rs`: cond_test
   - `exec/context.rs`: Cx
-  - `exec/hash.rs`: fnv
+  - `exec/hash.rs`: digest
   - `exec/jql_test.rs`: member_test
   - `exec/prog.rs`: X
   - `exec/residue.rs`: residue_text, via
@@ -460,7 +460,7 @@ Which file uses which file, and the names it takes from it. Written by `node too
 - **exec/hash.rs** uses no other file
 - **exec/holds.rs**
   - `exec/describe.rs`: seen_by
-  - `exec/hash.rs`: fnv, mix
+  - `exec/hash.rs`: digest, mix
   - `exec/machine.rs`: Machine, World
   - `exec/names.rs`: NS
   - `exec/reader.rs`: Reader
@@ -495,7 +495,7 @@ Which file uses which file, and the names it takes from it. Written by `node too
   - `exec/tpl.rs`: Tpl
 - **exec/read.rs**
   - `exec/describe.rs`: seen_by
-  - `exec/hash.rs`: fnv, mix
+  - `exec/hash.rs`: digest, mix
   - `exec/machine.rs`: Machine, World
   - `exec/out.rs`: Fact
   - `exec/reader.rs`: Reader
@@ -530,7 +530,7 @@ Which file uses which file, and the names it takes from it. Written by `node too
 - **exec/stop.rs** uses no other file
 - **exec/template.rs**
   - `exec/context.rs`: Cx
-  - `exec/hash.rs`: fnv
+  - `exec/hash.rs`: digest
   - `exec/stop.rs`: Reason, Res, Stop
   - `exec/tpl.rs`: Tpl
   - `ir/mod.rs`: Node

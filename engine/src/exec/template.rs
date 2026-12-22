@@ -1,6 +1,6 @@
 //! exec/template.rs - smart values inside a text.
 use super::context::Cx;
-use super::hash::fnv;
+use super::hash::digest;
 use super::stop::{Reason, Res, Stop};
 use super::tpl::Tpl;
 use crate::ir::Node;
@@ -29,7 +29,7 @@ pub fn template(text: &str, cx: &Cx, n: &Node) -> Res<Tpl> {
                 return Ok(Tpl::Volatile(1));
             }
             let id = n.id().ok_or_else(|| Stop::new(Reason::TimeDependent, "", "volatile smart value in a component without id"))?;
-            return Ok(Tpl::Volatile(fnv(&id)));
+            return Ok(Tpl::Volatile(digest(&id)));
         }
         if out != Tpl::Mutable {
             out = if FIXED_ROOTS.contains(&root.as_str()) && plain_path(inner) { Tpl::Fixed } else { Tpl::Mutable };

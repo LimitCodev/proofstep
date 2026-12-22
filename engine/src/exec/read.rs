@@ -1,6 +1,6 @@
 //! exec/read.rs - what a component sees when it reads a field.
 use super::describe::seen_by;
-use super::hash::{fnv, mix};
+use super::hash::{digest, mix};
 use super::machine::{Machine, World};
 use super::out::Fact;
 use super::reader::Reader;
@@ -38,12 +38,12 @@ impl Machine<'_> {
 
     /// 0..lits = literal, lits = "other value", lits+1 = empty
     pub(super) fn val(&mut self, w: &World, r: Reader, field: &str, null: Null) -> Option<String> {
-        let mut key = mix(fnv(field), mix(self.fver(w, r), r as u64 + 11));
+        let mut key = mix(digest(field), mix(self.fver(w, r), r as u64 + 11));
         let mut tag = "";
         match self.over(w, r, field) {
             // another name written to a field whose names may be aliases says nothing about this one
             Some(Ok(l)) if field.matches('/').count() == 2 && !field.ends_with(&format!("/{l}")) => {
-                key = mix(key, fnv(l));
+                key = mix(key, digest(l));
                 tag = ", after an edit";
             }
             Some(Ok(l)) => return Some(l.clone()),

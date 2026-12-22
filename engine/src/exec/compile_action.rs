@@ -1,7 +1,7 @@
 //! exec/compile_action.rs - an action as a step.
 use super::action::{action_steps, readable, reads, role_of};
 use super::context::Cx;
-use super::hash::fnv;
+use super::hash::digest;
 use super::names::{field_ref, ns_of, simple_literal};
 use super::prog::{Eff, Role, Write, X};
 use super::residue::{others, residue_text, via};
@@ -20,7 +20,7 @@ pub(super) fn compile_action(n: &Node, cx: &Cx) -> Res<X> {
     let rest = residue_text(n, cx.base);
     // free actions leave no trace of their own, so what we do not understand about them becomes a visible mark
     let mark = if matches!(role, Role::Context | Role::Refetch) && cx.strict {
-        rest.as_ref().map(|r| fnv(&format!("{ty} {text} {r}")))
+        rest.as_ref().map(|r| digest(&format!("{ty} {text} {r}")))
     } else {
         None
     };
@@ -77,7 +77,7 @@ pub(super) fn compile_action(n: &Node, cx: &Cx) -> Res<X> {
         .into_iter()
         .map(|(raw, nice)| {
             let raw = raw + &suffix;
-            Eff { h: fnv(&raw), raw, nice, var: var.clone() }
+            Eff { h: digest(&raw), raw, nice, var: var.clone() }
         })
         .collect();
     Ok(X::Act { role, steps, acts: role == Role::Act, eff, tpl, writes, event, mark })

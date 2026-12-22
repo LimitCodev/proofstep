@@ -6,7 +6,7 @@ inputs:
     description: Path of the exported rules in your repository, for example jira/rules.json
     required: true
   allow-different:
-    description: Set to "true" to pass when a rule changed. "We can't tell" still fails.
+    description: Set to "true" to pass when a rule changed, or is new because the file was added or renamed. "We can't tell" still fails.
     default: 'false'
 runs:
   using: composite
@@ -25,7 +25,10 @@ runs:
         ACTION: ${{ github.action_path }}
       run: |
         case "$FILE" in /*|*..*) echo "file: use a path inside the repository." >&2; exit 2;; esac
-        FILE="${FILE#./}"; [ -f "$FILE" ] || { echo "$FILE is not in this branch." >&2; exit 2; }
+        [ -f "$FILE" ] || { echo "$FILE is not in this branch." >&2; exit 2; }
+        # One spelling for Git: with "jira//rules.json" it would not find the old version.
+        FILE="$(realpath --relative-to=. -- "$FILE")"
+        case "$FILE" in ..*) echo "file: this link leaves the repository." >&2; exit 2;; esac
         [ -n "$BASE" ] || { echo "ProofStep needs a pull_request event." >&2; exit 2; }
         git fetch --quiet --depth=1 origin "$BASE"
         before="$RUNNER_TEMP/proofstep-before.json"
@@ -34,6 +37,7 @@ runs:
         after="$(realpath -- "$FILE")"
         args=(check "$before" "$after"); [ "$ALLOW" != true ] || args+=(--allow-different)
         cd "$ACTION"
-        code=0; node --import tsx cli/main.ts "${args[@]}" > "$RUNNER_TEMP/proofstep.md" || code=$?
+        code=0; node --import tsx cli/main.ts "${args[@]}" > "$RUNNER_TEMP/proofstep.md" 2> "$RUNNER_TEMP/proofstep.err" || code=$?
+        tee -a "$GITHUB_STEP_SUMMARY" < "$RUNNER_TEMP/proofstep.err" >&2
         tee -a "$GITHUB_STEP_SUMMARY" < "$RUNNER_TEMP/proofstep.md"
         exit "$code"

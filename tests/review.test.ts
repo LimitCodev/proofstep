@@ -40,7 +40,7 @@ test('loops need the same event, status or field, and "Allow rule trigger"', () 
 });
 test('the other checks, also inside a branch, and the most serious first', () => {
   const inside = { ...node('5', 'BRANCH', 'jira.issue.related', {}), children: [hook('6', 'https://example.com/x'), node('7', 'ACTION', 'jira.issue.delete.comment', {})] };
-  assert.deepEqual(codes({ ...quiet(inside), notifyOnError: 'NEVER', trigger: node('1', 'TRIGGER', 'jira.incoming.webhook', {}) as RuleJson['trigger'] }),
+  assert.deepEqual(codes({ ...quiet(inside), notifyOnError: 'NEVER', trigger: node('1', 'TRIGGER', 'jira.incoming.webhook', { webhookToken: 'given-by-jira' }) as RuleJson['trigger'] }),
     ['DELETES_DATA', 'SILENT_FAILURE', 'OPEN_ENTRY_POINT', 'SENDS_DATA_OUT']);
 });
 test('only new risks count as added', () => {
@@ -51,4 +51,24 @@ test('the tool says what it looked for, and refuses what is not a rule', () => {
   const out = reviewRule({ rule: text(quiet(comment('hi'))) }) as ReviewRuleOut;
   assert.deepEqual(out.findings, []); assert.equal(out.checked_for.length, 8); assert.match(out.limits, /does not mean/);
   assert.equal((reviewRule({ rule: '{"a":1}' }) as ActionError).error, 'NOT_A_RULE'); assert.equal((reviewRule(null) as ActionError).error, 'INVALID_INPUT');
+});
+
+const v = (name: string, value: string) => node('5', 'ACTION', 'jira.create.variable', { name: { type: 'FREE', value: name }, query: { type: 'SMART', value } });
+const agent = (text: string) => node('6', 'ACTION', 'rovo.invoke-agent.action', { agentInstruction: text });
+test('outside text is followed through a variable, and a count or a status is not outside text', () => {
+  const hit = (...c: Parameters<typeof made>) => codes(quiet(...c)).includes('UNTRUSTED_TEXT_TO_AI');
+  assert.ok(hit(v('txt', '{{issue.description}}'), agent('Do {{txt}}'))); assert.ok(hit(v('a', '{{issue.summary}}'), v('b', '{{a}}'), agent('{{b.trim()}}')));
+  assert.ok(!hit(v('key', '{{issue.description}}'), agent('{{issue.key}}'))); assert.ok(!hit(agent('{{txt}}'), v('txt', '{{issue.description}}')));
+  for (const s of ['{{pullRequest.title}}', '{{commit.message}}', '{{lookupIssues}}']) assert.ok(hit(agent(s)), s);
+  for (const s of ['{{issue.comments.size}}', '{{issue.description.length}}', '{{webhookResponse.status}}']) assert.ok(!hit(agent(s)), s);
+});
+test('a secret in a variable counts, a sentence about passwords does not', () => {
+  assert.ok(codes(quiet(v('api_token', 'abc123xyz789'))).includes('SECRET_IN_TEXT')); assert.deepEqual(codes(quiet(v('api_token', '{{vault}}'))), []);
+  for (const s of ['Password: required', 'Reset token: see the wiki', 'password=[redacted]', 'password: %PASSWORD%']) assert.deepEqual(codes(quiet(comment(s))), [], s);
+});
+test('a loop through a watched field, and a trigger type with an odd name', () => {
+  const on = (type: string, value: object, action: ReturnType<typeof node>) => codes({ ...quiet(action), canOtherRuleTrigger: true, trigger: node('1', 'TRIGGER', type, value) } as never);
+  const status = { fields: [{ type: 'ID', value: 'status' }] }, move = node('2', 'ACTION', 'jira.issue.transition', { destinationStatus: { type: 'NAME', value: 'Done' } });
+  assert.deepEqual(on('jira.issue.field.changed', status, move), ['MAY_LOOP']); assert.deepEqual(on('jira.issue.field.changed', { fields: [{ type: 'ID', value: 'priority' }] }, move), []);
+  for (const t of ['constructor', 'toString', '__proto__']) assert.deepEqual(on(t, {}, move), []);
 });

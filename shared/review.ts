@@ -9,8 +9,8 @@ import { isSecretKey, secretSpans, SMART } from './tokens';
 export interface Finding { code: FindingCode; id: string; type: string }
 
 /** Smart values that anyone who writes in Jira, a form or a web request can fill. */
-const OUTSIDE = /\b(?:summary|description|environment|comments?|body|webhookData|webResponses?|webhookResponses?|forms?)\b/i;
-const MARKED = /^(?:~hidden:|SECRET_\d+$|<[^>]*>$|\*+$)/; // a placeholder, not a secret
+const OUTSIDE = /\b(?:summary|description|environment|comments?|body|webhookData|webResponses?|webhookResponses?|forms?|title|message|branch\.name|lookupIssues(?=\s*\}\}))\b(?!(?:\.\w+)*\.(?:size|length|status|accountId)\s*\}\})/i;
+const MARKED = /^(?:(?:required|none|see|ask|expired|unknown|missing|invalid|reset|changed)$|\[[^\]]*\]$|%\w+%$|~hidden:|SECRET_\d+$|<[^>]*>$|\*+$)/; // a placeholder, not a secret
 
 function* strings(v: unknown): Generator<string> {
   if (typeof v === 'string') yield v;
@@ -40,12 +40,16 @@ function* nodes(list: unknown): Generator<Node> {
 export function review(rule: RuleJson): Finding[] {
   const out: Finding[] = [];
   const all = [...nodes([rule.trigger, ...rule.components])];
+  const dirty = new Set<string>(); // variables made from outside text, in document order
+  const outside = (x: unknown) => smart(x).some((s) => OUTSIDE.test(s) || (s.match(/(?<![.\w-])[\w-]+/g) ?? []).some((w) => dirty.has(w)));
   for (const n of all) {
     const type = String(n.type ?? ''), v = isObj(n.value) ? n.value : {};
+    const name = type === 'jira.create.variable' ? String((isObj(v.name) ? v.name.value : v.name) ?? '') : '';
+    if (name && outside(v.query)) dirty.add(name);
     const add = (code: FindingCode) => out.push({ code, id: String(n.id ?? ''), type });
-    if (holdsSecret(n.value)) add('SECRET_IN_TEXT');
+    if (type !== 'jira.incoming.webhook' && (holdsSecret(n.value) || (name && holdsSecret({ [name]: isObj(v.query) ? v.query.value : v.query })))) add('SECRET_IN_TEXT'); // Jira itself puts the token of an incoming webhook there
     if (n.component === 'ACTION' && /^rovo\./.test(type)) {
-      if (smart(v).some((s) => OUTSIDE.test(s))) add('UNTRUSTED_TEXT_TO_AI');
+      if (outside(v)) add('UNTRUSTED_TEXT_TO_AI');
       if (v.allowAgentToExecuteActions === true) add('AI_CAN_ACT');
     }
     if (n.component === 'ACTION' && /\bdelete\b/i.test(type)) add('DELETES_DATA');

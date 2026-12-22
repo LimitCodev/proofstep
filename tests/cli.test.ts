@@ -34,6 +34,8 @@ test('"we can\'t tell" always fails, also with --allow-different', (t) => {
 });
 test('input that is not whole or has two readings is refused', (t) => {
   for (const x of ['{"rules": [', '[]', '{"rules": [{}]}', `{"cloud":1,"cloud":2,"rules":${text(rules)}}`]) { const r = run(t, all, x); assert.equal(r.code, 2, x); assert.ok(r.err); }
+  const none = run(t, { rules: [] }, { rules: [] }); assert.deepEqual([none.code, none.status], [2, []]); assert.match(none.err!, /nothing was checked/);
+  assert.equal(JSON.parse(main(['check', tmpdir(), tmpdir(), '--json']).out).exit_code, 2); // an agent can always read the answer
   for (const args of [[], ['check', 'a'], ['check', '/no/such', '/no/such'], ['check', 'a', 'b', '--force']]) assert.equal(main(args).code, 2);
 });
 test('rule text can not write into the pull request, and secrets stay out', (t) => {
