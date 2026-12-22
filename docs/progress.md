@@ -5,9 +5,9 @@ What is done, what is being built and what nobody has checked yet. "Done" means 
 | Module | What it is | State |
 |---|---|---|
 | Engine | Rust checker, cost model and rewrites | Done: 80 tests, reproducible build |
-| Boundary | Contracts, export reader, secret masking | Done: 19 tests |
-| Functions | Forge resolvers | Done: runs in the real Forge bundle, not yet on Forge |
+| Boundary | Contracts, export reader, secret masking | Done: tested, including attacks on the masking |
+| Functions | Forge resolvers | Done: answers on Forge with the Wasm engine (113 ms for the first check in the log) |
 | Rovo and MCP | Three read-only tools | Done: tested locally, not yet with a real client |
-| Interface | React app inside Jira | In progress |
+| Interface | React app inside Jira | Done: 35 tests, both sample checks and the sample rules work in Jira |
 | Evidence | Independent interpreter that tries to contradict the checker | In progress |
-| Real Jira | Import, export and runs on a live site | Pending, not verified |
+| Real Jira | A rule exported from Jira, checked, and its rewrite imported and run | Pending: the app is installed on a demo site, only sample rules were checked |

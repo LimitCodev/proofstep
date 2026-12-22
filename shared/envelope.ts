@@ -116,8 +116,16 @@ export class Vault {
     const marks = new Map<string, string>();
     for (const [secret, mark] of this.#to) if (secret.length > 2) marks.set(secret, mark).set(JSON.stringify(secret).slice(1, -1), mark);
     if (!marks.size) return s;
-    const any = [...marks.keys()].sort((a, b) => b.length - a.length).map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
-    return s.replace(new RegExp(any, 'g'), (hit) => marks.get(hit)!); // one pass: a mark is never searched again
+    // Every place where a secret appears. Places that overlap become one, so no piece of the longer secret is left.
+    const found: [number, number, string][] = [];
+    for (const [secret, mark] of marks) for (let at = s.indexOf(secret); at >= 0; at = s.indexOf(secret, at + 1)) found.push([at, at + secret.length, mark]);
+    found.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+    let out = '', end = 0;
+    for (const [from, to, mark] of found) {
+      if (from >= end) out += s.slice(end, from) + mark.replace(/^(~hidden:\d+~).*$/s, '$1'); // the rest of a mark may hold another secret
+      end = Math.max(end, to);
+    }
+    return out + s.slice(end);
   }
   get size(): number { return this.#to.size; }
 }
