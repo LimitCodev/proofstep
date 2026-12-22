@@ -1,6 +1,6 @@
 # ProofStep - Forge manifest. Check it with `npm run manifest`.
 app:
-  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000   # written by `forge register`
+  id: ari:cloud:ecosystem::app/d71ee6f3-bbb1-403c-b854-f8e820614b15   # written by `forge register`
   runtime:
     name: nodejs24.x
     architecture: arm64
