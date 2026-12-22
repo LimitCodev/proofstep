@@ -12,6 +12,7 @@ engine() {
 app() {
   npm run --silent engine:check
   node tools/check-size.mjs
+  node tools/call-map.mjs --check
   npm run --silent types
   # `node --test` succeeds when it finds nothing, so look for the files first.
   compgen -G 'tests/*.test.ts' >/dev/null || { echo 'no tests found' >&2; exit 1; }

@@ -27,6 +27,7 @@ After changing any file in `engine/src`, run `npm run engine` and commit the gen
 
 ## Small files
 - A code file has 100 lines at most and one responsibility. `tools/check-size.mjs` lists the exceptions, and that list may only shrink: whoever splits a file removes its entry.
+- `docs/call-map.md` says which file uses which. After changing an import, or after merging `main`, run `node tools/call-map.mjs` and commit the map. Files that use each other in a circle fail the check.
 
 ## Changes
 - One topic per branch and pull request, small commits, `type: what changed` in English. CI must be green.
