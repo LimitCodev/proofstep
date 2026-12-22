@@ -15,9 +15,6 @@ const isSecretKey = (k: string): boolean => SECRET_KEY.test(k.replace(/[_\-\s]/g
 const SAFE_HEADER = /^(content-type|accept|accept-language|user-agent)$/i;
 /** From `{{` to the first `}}` or the end, like template() in engine/src/exec.rs. What only one of the two sees could give a false `proven`. */
 const SMART = /\{\{[^]*?(?:\}\}|$)/g;
-/** What the engine reads in a smart value: the path, and any word that makes it change between runs. Arguments can hold a secret, so they stay out. */
-const readable = (smart: string): string => smart.replace(/^(\{\{[#^/ ]*[\w.-]* *)([^]*?)(\}\}|)$/, (_, path: string, rest: string, close: string) =>
-  path + (rest && `("…${(rest.match(/\{\{|now|random|uuid/gi) ?? []).join(' ')}")`) + close);
 const isObj = (x: unknown): x is Obj => !!x && typeof x === 'object' && !Array.isArray(x);
 
 export const isRule = (r: unknown): r is RuleJson => isObj(r) && isObj(r.trigger) && Array.isArray(r.components);
@@ -66,19 +63,31 @@ export function sameEnvelope(a: RuleJson, b: RuleJson): { same: true } | { same:
 export const quietSite = (rules: RuleJson[]): boolean => rules.length > 0 && rules.every((r) => r.canOtherRuleTrigger === false || r.state === 'DISABLED');
 
 // ---------- secrets ----------
-/** Tokens inside free text. It does not decide if a value is already hidden: hide() does, by looking it up. */
-const SECRET_TEXT = [
-  String.raw`(?<auth>\bauthorization\\*["']?\s*[:=]\s*\\*["']?)[^\r\n]+`, // the whole line: schemes and quoted parts vary too much to pick from
-  String.raw`(?<bearer>\b(?:Bearer|Basic)\s+)(?:(?=\S*\d)[\w.~+/=:-]{6,}|[\w.~+/=:-]{16,}|[\w+/]{6,}={1,2})`,
-  String.raw`(?<userinfo>\bhttps?:\/\/)(?:\{\{[^{}]*\}\}|[^\s/?#"'<>{}])+(?=@)`,
-  String.raw`(?<assign>(?:${SECRET_WORD}\\*["']?\s*[:=]\s*\\*["']?|\bkey=(?![A-Z][A-Z0-9_]*-\d+(?![\w-]))))[^\s"'&<>{},;()]{3,}`,
+/**
+ * Tokens inside free text, after an optional `lead` that stays. Each pattern reads the whole text by itself, so none can eat the start of another.
+ * They do not decide if a value is already hidden: hide() does, by looking it up. `~hidden:` has its own patterns because anyone can write it.
+ */
+const TOKENS = [
+  String.raw`(?<lead>\bauthorization\\*["']?\s*[:=]\s*[\\"']*)\S[^\r\n]*`, // the whole line: schemes and quoted parts vary too much to pick from
+  String.raw`(?<lead>\b(?:Bearer|Basic)\s+)(?:(?=\S*\d)[\w.~+/=-]{6,}|[\w.~+/=-]{16,}|[\w+/]{6,}={1,2})`,
+  String.raw`(?<lead>\b(?:Bearer|Basic)\s+)~hidden:[\w.~+/=-]*`,
+  String.raw`(?<lead>\bhttps?:\/\/)(?:\{\{[^{}]*\}\}|[^\s/?#"'<>{}])+(?=@)`,
+  String.raw`(?<lead>(?:${SECRET_WORD}\\*["']?\s*[:=]\s*|\bkey=(?![A-Z][A-Z0-9_]*-\d+(?![\w-])))[\\"']*)(?!~hidden:|\\)[^\s"'&<>{},;()]{2,}`,
+  String.raw`(?<lead>(?:${SECRET_WORD}\\*["']?\s*[:=]\s*|\bkey=)[\\"']*)~hidden:[^\s"'&<>{},;()]*`,
   String.raw`\bAT(?:ATT|CTT|STT)[\w=.-]{8,}`,
   String.raw`\b(?:gh[pousr]_|github_pat_|glpat-|xox[abprs]-|xapp-|sk-|[rs]k_live_|npm_|AIza|AKIA)[\w-]{12,}`,
-  String.raw`\beyJ[\w-]{10,}(?:\.[\w-]+)*`,
+  String.raw`\beyJ(?:[\w-]{10,}(?:\.[\w-]+)*|[\w-]{1,9}\.[\w-]+\.[\w-]*)`,
   String.raw`https:\/\/hooks\.slack\.com\/[^\s"'<>{}]+`,
-].join('|');
-/** The first alternative eats smart values and marks, so a token is never cut out of the middle of one. */
-const TOKEN = new RegExp(`(?<keep>${SMART.source}|~hidden:\\d+~)|${SECRET_TEXT}`, 'gi'), HAS_TOKEN = new RegExp(SECRET_TEXT, 'i');
+].map((p) => new RegExp(p, 'gi'));
+/**
+ * What the engine needs from a smart value that was hidden: its path, and any word that makes it change between runs.
+ * Arguments can hold a secret, so they stay out. So does the path when it looks like a token or the smart value is not a plain one.
+ */
+const readable = (smart: string): string => {
+  const path = /^\{\{[#^/ ]*[\w.-]* */.exec(smart)![0], shown = /^\{\{[^{}]*\}\}$/.test(smart) && !TOKENS.some((t) => path.search(t) >= 0) ? path : '{{';
+  const rest = smart.slice(shown.length).replace(/\}\}$/, '');
+  return `${shown}${rest && `("…${(rest.match(/\{\{|now|random|uuid/gi) ?? []).join(' ')}")`}}}`;
+};
 const MARK = /~hidden:\d+~/g;
 export class Vault {
   #to = new Map<string, string>(); #back = new Map<string, string>(); #whole = new Map<string, string>();
@@ -90,14 +99,20 @@ export class Vault {
     const id = `~hidden:${this.#nonce}${this.#to.size + 1}~`, m = id + (s.match(SMART) ?? []).map(readable).join(''); // smart values stay visible: they are data dependencies
     this.#to.set(s, m); this.#back.set(m, s); this.#whole.set(id, m); return m;
   }
-  /** Tokens written inside a comment or a body: hides only the token. */
+  /** Tokens written inside a comment or a body: hides only the token, or the whole smart value that holds a part of it. */
   hideTokens(s: string): string {
-    return s.replace(TOKEN, (hit: string, ...rest: unknown[]) => {
-      const g = rest[rest.length - 1] as { keep?: string; auth?: string; bearer?: string; userinfo?: string; assign?: string };
-      if (g.keep) return hit.startsWith('{{') && HAS_TOKEN.test(hit) ? this.hide(hit) : hit;
-      const lead = g.auth ?? g.bearer ?? g.userinfo ?? g.assign ?? '';
-      return lead + this.hide(hit.slice(lead.length));
-    });
+    const smart = [...s.matchAll(SMART)].map((m) => [m.index, m.index + m[0].length] as const), spans: [number, number][] = [];
+    const found = TOKENS.flatMap((t) => [...s.matchAll(t)].map((m) => [m.index + (m.groups?.lead ?? '').length, m.index + m[0].length] as const)).sort((a, b) => a[0] - b[0]);
+    let i = 0;
+    for (let [from, to] of found) {
+      while (i < smart.length && smart[i]![1] <= from) i++;
+      for (let j = i; j < smart.length && smart[j]![0] < to; j++) { from = Math.min(from, smart[j]![0]); to = Math.max(to, smart[j]![1]); }
+      const last = spans[spans.length - 1];
+      if (last && from <= last[1]) last[1] = Math.max(last[1], to); else spans.push([from, to]);
+    }
+    let out = '', end = 0;
+    for (const [from, to] of spans) { out += s.slice(end, from) + this.hide(s.slice(from, to)); end = to; }
+    return out + s.slice(end);
   }
   mask<T>(v: T): T { return this.#walk(v, '', null, false) as T; }
   #walk(v: unknown, key: string, parent: Obj | null, inHeaders: boolean): unknown {
