@@ -145,7 +145,8 @@ test('wrapper keys that look harmless still count', () => {
 test('a header value never comes back in a counterexample', () => {
   const call = (id: string, value: string) => node(id, 'ACTION', 'acme.request', { headers: [{ name: 'X-Signature', value }] });
   const v = verify(text(made(call('2', 'k3y-canary'))), text(made(call('2', 'other-canary'))));
-  assert.equal(v.verdict, 'refuted'); assert.ok(!text(v).includes('canary'), text(v));
+  const long = verify(text(made(call('2', 'canary '.repeat(900)))), text(made(call('2', 'x'))));
+  for (const r of [v, long]) { assert.equal(r.verdict, 'refuted'); assert.ok(!text(r).includes('canary'), text(r)); }
 });
 test('a long hostile text does not hold the function', () => {
   const start = performance.now();

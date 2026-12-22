@@ -113,8 +113,11 @@ export class Vault {
   #restore(m: string): string { const id = m.slice(0, m.indexOf('~', 1) + 1), t = this.#back.get(id); return t === undefined ? m : t + m.slice(id.length); }
   /** Hides every secret this vault knows, wherever it appears in a text about the rule. */
   scrub(s: string): string {
-    const known = [...this.#to].filter(([secret]) => secret.length > 2).sort(([a], [b]) => b.length - a.length);
-    return known.reduce((t, [secret, mark]) => t.replaceAll(secret, mark).replaceAll(JSON.stringify(secret).slice(1, -1), mark), s);
+    const marks = new Map<string, string>();
+    for (const [secret, mark] of this.#to) if (secret.length > 2) marks.set(secret, mark).set(JSON.stringify(secret).slice(1, -1), mark);
+    if (!marks.size) return s;
+    const any = [...marks.keys()].sort((a, b) => b.length - a.length).map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+    return s.replace(new RegExp(any, 'g'), (hit) => marks.get(hit)!); // one pass: a mark is never searched again
   }
   get size(): number { return this.#to.size; }
 }
