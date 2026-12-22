@@ -9,6 +9,7 @@ import { codeOf, guard, hasRoundedNumber, repeatsKey } from './validate';
 
 const MAX_REPLY_BYTES = 100_000;
 const MAX_LIST = 20;
+const MAX_TEXT = 4_000;
 const PAGE = 'the ProofStep page (under Apps in Jira)';
 const HINT: Record<ErrorCode, string> = {
   INVALID_INPUT: 'Send the rule as a JSON string.',
@@ -44,25 +45,27 @@ function read(args: Record<string, unknown>, name: string): Input {
 class NoMask extends Vault { override mask<T>(v: T): T { return v; } }
 
 /** What sits next to the rule, such as `connections`, can also change what it does. */
-const besides = ({ root, shape }: Input['parsed']): RuleJson => Object.fromEntries(shape === 'rule' ? []
-  : Object.entries(root).filter(([k, v]) => !['rule', 'rules', 'cloud'].includes(k) && !(Array.isArray(v) && !v.length))) as unknown as RuleJson;
+const besides = ({ root, shape }: Input['parsed']): RuleJson => ({ wrapper: Object.fromEntries(shape === 'rule' ? []
+  : Object.entries(root).filter(([k, v]) => !['rule', 'rules', 'cloud'].includes(k) && !(Array.isArray(v) && !v.length))) }) as unknown as RuleJson;
 
 function prove(a: Input, b: Input): Proof {
   const p = pair(a.rule, b.rule, new NoMask());
   if (p.stop) return p.stop;
   const around = sameEnvelope(besides(a.parsed), besides(b.parsed));
-  if (!around.same) return { verdict: 'unknown', reason: 'SCOPE_CHANGED', detail: `the files do not share the same ${around.key}` };
+  if (!around.same) return { verdict: 'unknown', reason: 'SCOPE_CHANGED', detail: 'what the files carry next to the rule, such as connections, is not the same' };
   if (hasRoundedNumber([a.parsed.root, b.parsed.root])) return ROUNDED;
   return verify(p.before, p.after, { budget: VERIFY_BUDGET });
 }
 
 // ---------- output ----------
 /** Rule text goes back to a language model: no links, no tokens, nothing invisible, and short. */
-const cleaner = () => {
+const cleaner = (...rules: RuleJson[]) => {
   const vault = new Vault(), links: string[] = [];
+  for (const r of rules) vault.mask(toLogic(r));   // learns secrets by their key; in an effect's text the key may be gone
   return (s: string, max = 300): string => {
-    const t = vault.hideTokens(s).replace(/~hidden:\d+~/g, '(hidden value)')
-      .replace(/\b[a-z][a-z0-9+.-]*:\/\/[^\s"'<>]+/gi, (url) => `[link ${(links.includes(url) ? links.indexOf(url) : links.push(url) - 1) + 1}]`)
+    const cut = s.length > MAX_TEXT ? s.slice(0, MAX_TEXT).replace(/\S*$/, '…') : s; // never shows half a token
+    const t = vault.hideTokens(vault.scrub(cut)).replace(/~hidden:\d+~/g, '(hidden value)')
+      .replace(/\b[a-z][a-z0-9+.-]{0,30}:\/\/[^\s"'<>]+/gi, (url) => `[link ${(links.includes(url) ? links.indexOf(url) : links.push(url) - 1) + 1}]`)
       .replace(/[\p{Cc}\p{Cf}\p{Co}\p{Cs}\p{Zl}\p{Zp}]/gu, (c) => `\\u{${c.codePointAt(0)!.toString(16)}}`);
     return t.length > max ? `${t.slice(0, max)}…` : t;
   };
@@ -117,7 +120,7 @@ function action<T extends object>(name: string, run: (args: Record<string, unkno
 // ---------- tools ----------
 export const verifyRule = action<VerifyRuleOut>('verify_rule', (args) => {
   const a = read(args, 'original_rule'), b = read(args, 'candidate_rule');
-  const proof = prove(a, b), clean = cleaner(), ca = cost(a.rule), cb = cost(b.rule);
+  const proof = prove(a, b), clean = cleaner(a.rule, b.rule), ca = cost(a.rule), cb = cost(b.rule);
   const common = { steps: { original: steps(ca.cost), candidate: steps(cb.cost) }, ...base(a.rule, clean, ca, cb) };
   if (proof.verdict === 'proven') return { verdict: 'proven', summary: `Same result in our model of Jira. Steps: ${common.steps.original} before, ${common.steps.candidate} after.`,
     ...common, assumptions: proof.assumptions, cases_checked: proof.cases, certificate: certificate(a.rule, b.rule) };
@@ -134,7 +137,7 @@ export const explainCost = action<ExplainCostOut>('explain_cost', (args) => {
   const { rule } = read(args, 'rule'), runs = args.monthly_runs ?? undefined;
   if (runs !== undefined && !(Number.isSafeInteger(runs) && (runs as number) >= 0 && (runs as number) <= 1e9))
     throw new Fail('INVALID_INPUT', 'monthly_runs: send a whole number from 0 to 1000000000, or leave it out. Never guess it.');
-  const e = cost(rule), clean = cleaner(), c = e.cost;
+  const e = cost(rule), clean = cleaner(rule), c = e.cost;
   const billed = (c?.byComponent ?? []).filter((x) => x.steps);
   const [trigger, ...rest] = billed;               // the trigger always comes first, and nobody can remove it
   const top = [...rest.filter((x) => x.perItem), ...rest.filter((x) => !x.perItem), ...(trigger ? [trigger] : [])].slice(0, 5);
@@ -157,7 +160,7 @@ export const explainCost = action<ExplainCostOut>('explain_cost', (args) => {
 });
 
 export const optimizeRule = action<OptimizeRuleOut>('optimize_rule', (args) => {
-  const input = read(args, 'rule'), { text, parsed, rule } = input, clean = cleaner();
+  const input = read(args, 'rule'), { text, parsed, rule } = input, clean = cleaner(rule);
   const e = cost(rule), original = steps(e.cost), common = base(rule, clean, e);
   const keep = (summary: string, refused: OptimizeRuleOut['refused'] = []): OptimizeRuleOut =>
     ({ changed: false, summary, steps: { original, optimized: original }, rewrites: [], refused, next: 'Keep the original rule.', ...common, rule: text });
