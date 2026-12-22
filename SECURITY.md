@@ -2,7 +2,7 @@
 
 ## Report a vulnerability
 
-Use [private vulnerability reporting](https://github.com/LimitCodev/proofstep/security/advisories/new) on this repository. Please do not open a public issue. Include steps to reproduce and test only on a site you own, with made-up rules.
+Use [private vulnerability reporting](https://github.com/unac-team-challenges/proofstep/security/advisories/new) on this repository. Please do not open a public issue. Include steps to reproduce and test only on a site you own, with made-up rules.
 
 **A wrong "Same result" is a security issue for us.** If two rules behave differently and ProofStep says they do the same thing, report it.
 

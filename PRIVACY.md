@@ -26,4 +26,4 @@ The rule text you paste is processed by that product before ProofStep receives i
 
 ## Questions
 
-Open an issue at <https://github.com/LimitCodev/proofstep/issues>. Changes to this page are visible in the repository history.
+Open an issue at <https://github.com/unac-team-challenges/proofstep/issues>. Changes to this page are visible in the repository history.
