@@ -65,3 +65,10 @@ test('a wrapper with two places for a rule is refused', () => {
   const r = rule({ url: 'u' });
   for (const root of [{ rules: [r], rule: r }, { rules: [r], ...r }, { rule: r, ...r }]) assert.equal(parseExport(JSON.stringify(root)).ok, false);
 });
+
+test('scrubbing goes over a text once and takes secrets literally', () => {
+  const v = new Vault(), secrets = ["a$&b{{x$'y}}", 'hid', 'hidden', '~hidden:', ...Array.from({ length: 200 }, (_, i) => `~${i}`)];
+  v.mask({ headers: secrets.map((value) => ({ name: 'X-Key', value })) });
+  const out = v.scrub(secrets.join(' '));
+  assert.ok(out.length < 60 * secrets.length); assert.ok(!out.includes('a$&b'));
+});

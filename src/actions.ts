@@ -63,8 +63,9 @@ const cleaner = (...rules: RuleJson[]) => {
   const vault = new Vault(), links: string[] = [];
   for (const r of rules) vault.mask(toLogic(r));   // learns secrets by their key; in an effect's text the key may be gone
   return (s: string, max = 300): string => {
-    const cut = s.length > MAX_TEXT ? s.slice(0, MAX_TEXT).replace(/\S*$/, '…') : s; // never shows half a token
-    const t = vault.hideTokens(vault.scrub(cut)).replace(/~hidden:\d+~/g, '(hidden value)')
+    const whole = vault.scrub(s);                 // before cutting: half a secret would not be recognized
+    const cut = whole.length > MAX_TEXT ? whole.slice(0, MAX_TEXT).replace(/\S*$/, '…') : whole; // never shows half a token
+    const t = vault.hideTokens(cut).replace(/~hidden:\d+~/g, '(hidden value)')
       .replace(/\b[a-z][a-z0-9+.-]{0,30}:\/\/[^\s"'<>]+/gi, (url) => `[link ${(links.includes(url) ? links.indexOf(url) : links.push(url) - 1) + 1}]`)
       .replace(/[\p{Cc}\p{Cf}\p{Co}\p{Cs}\p{Zl}\p{Zp}]/gu, (c) => `\\u{${c.codePointAt(0)!.toString(16)}}`);
     return t.length > max ? `${t.slice(0, max)}…` : t;
