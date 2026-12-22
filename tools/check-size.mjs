@@ -27,7 +27,6 @@ const EXCEPTIONS = {
   'src/actions.ts': PENDING,
   'static/app/src/Check.tsx': PENDING,
   'static/app/src/Results.tsx': PENDING,
-  'static/app/src/flow.ts': PENDING,
   'static/app/tests/check.test.tsx': PENDING,
   'static/app/tests/results.test.tsx': PENDING,
   'tests/actions.test.ts': PENDING,

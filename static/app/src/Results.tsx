@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { RuleResult } from '../../../shared/contracts';
 import type { Vault } from '../../../shared/envelope';
-import type { File_ } from './App';
 import type { CallFailed } from './api';
 import { check } from './copy/check';
 import { OUTCOME, results as T } from './copy/results';
 import { rule as R } from './copy/rule';
-import { analyzeAll, buildFinal, type FinalFile } from './flow';
+import { buildFinal, type FinalFile } from './final';
+import { analyzeAll } from './flow';
+import type { File_ } from './read';
 import { Rule } from './Rule';
 import { Button, Notice, OUTCOME_MARK, StatusMark, Technical, Title } from './ui/basics';
 import { cost } from './words/summary';

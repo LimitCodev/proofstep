@@ -4,6 +4,7 @@ import { isRule, parseExport, type Parsed, type RuleJson } from '../../../shared
 
 export type FileError = 'NOT_JSON' | 'NOT_AN_AUTOMATION_EXPORT' | 'FILE_TOO_LARGE' | 'NO_RULES' | 'TOO_MANY_RULES' | 'HAS_HIDDEN' | 'TOO_DEEP' | 'REPEATED_KEY';
 export interface Source { parsed: Extract<Parsed, { ok: true }>; rules: RuleJson[]; broken: number }
+export type File_ = { name: string; sample: boolean; source: Source };
 export type Read = { ok: true; source: Source } | { ok: false; code: FileError; line?: number };
 
 export const HIDDEN = /~hidden:\d+~/;

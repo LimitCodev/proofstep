@@ -11,7 +11,7 @@ Which file uses which file, and the names it takes from it. Written by `node too
   - `Results.tsx`: Results
   - `Start.tsx`: Start
   - `copy/start.ts`: start
-  - `read.ts`: Source, readText
+  - `read.ts`: File_, readText
 - **Check.tsx**
   - `fixtures/tempting-rewrite.json`: (default)
   - `shared/contracts.ts`: Cost, Logic, Node, Proof
@@ -30,13 +30,14 @@ Which file uses which file, and the names it takes from it. Written by `node too
 - **Results.tsx**
   - `shared/contracts.ts`: RuleResult
   - `shared/envelope.ts`: Vault
-  - `App.tsx`: File_
   - `Rule.tsx`: Rule
   - `api.ts`: CallFailed
   - `copy/check.ts`: check
   - `copy/results.ts`: OUTCOME, results
   - `copy/rule.ts`: rule
-  - `flow.ts`: FinalFile, analyzeAll, buildFinal
+  - `final.ts`: FinalFile, buildFinal
+  - `flow.ts`: analyzeAll
+  - `read.ts`: File_
   - `ui/basics.tsx`: Button, Notice, OUTCOME_MARK, StatusMark, Technical, Title
   - `words/summary.ts`: cost
 - **Rule.tsx**
@@ -75,11 +76,16 @@ Which file uses which file, and the names it takes from it. Written by `node too
 - **copy/words.ts**
   - `copy/count.ts`: n
 - **dev/adapter.ts** uses no other file
+- **final.ts**
+  - `shared/contracts.ts`: Logic
+  - `shared/envelope.ts`: Parsed, RuleJson, Vault, fromLogic, pair, wrap
+  - `api.ts`: CallFailed
+  - `flow.ts`: verifyAll
+  - `read.ts`: HIDDEN, readText
 - **flow.ts**
   - `shared/contracts.ts`: LIMITS, Logic, Proof, RuleResult
-  - `shared/envelope.ts`: Parsed, RuleJson, Vault, batch, fromLogic, pair, toLogic, wrap
+  - `shared/envelope.ts`: RuleJson, Vault, batch, pair, toLogic
   - `api.ts`: CallFailed, call
-  - `read.ts`: HIDDEN, readText
 - **main.tsx**
   - `App.tsx`: App
   - `api.ts`: followTheme
