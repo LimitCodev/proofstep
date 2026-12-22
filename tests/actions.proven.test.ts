@@ -1,7 +1,7 @@
 // tests/actions.proven.test.ts - a false `proven` is the worst bug.
 import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
-import { rules, text, escalate, verify, optimize, comment, hook, made, tempting } from './helpers/tools';
+import { text, escalate, verify, optimize, comment, hook, made, tempting } from './helpers/tools';
 
 test('scope, actor and connections outside the rule are never proven', () => {
   const reason = (a: unknown, b: unknown) => { const v = verify(text(a), text(b)); return v.reason ?? v.verdict; };
