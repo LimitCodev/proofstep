@@ -121,7 +121,11 @@ export class Vault {
     if (!marks.size) return s;
     // Every place where a secret appears. Places that overlap become one, so no piece of the longer secret is left.
     const found: [number, number, string][] = [];
-    for (const [secret, mark] of marks) for (let at = s.indexOf(secret); at >= 0; at = s.indexOf(secret, at + 1)) found.push([at, at + secret.length, mark]);
+    for (const [secret, mark] of marks) {
+      let last: [number, number, string] | undefined; // "aaa" is in "aaaa…" at every letter: one place that grows, not thousands
+      for (let at = s.indexOf(secret); at >= 0; at = s.indexOf(secret, at + 1))
+        if (last && at < last[1]) last[1] = at + secret.length; else found.push(last = [at, at + secret.length, mark]);
+    }
     found.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
     let out = '', end = 0;
     for (const [from, to, mark] of found) {

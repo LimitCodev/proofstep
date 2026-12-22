@@ -92,6 +92,13 @@ test('scrubbing goes over a text once and takes secrets literally', () => {
   assert.ok(out.length < 60 * secrets.length); assert.ok(!out.includes('a$&b'));
 });
 
+test('scrubbing many secrets that overlap themselves stays small', () => {
+  const v = new Vault(), start = performance.now();
+  v.mask({ headers: Array.from({ length: 210 }, (_, i) => ({ name: 'X-Key', value: 'a'.repeat(i + 3) })) });
+  assert.match(v.scrub(`b ${'a'.repeat(25_000)} c`), /^b ~hidden:\d+~ c$/);
+  assert.ok(performance.now() - start < 2_000, `${Math.round(performance.now() - start)} ms`);
+});
+
 test('scrubbing leaves no piece of a secret that overlaps or sits inside another', () => {
   const v = new Vault();
   v.mask({ headers: ['abcdef', 'defghijk', 'inner', 'outer{{x.inner}}'].map((value) => ({ name: 'X-Key', value })) });
