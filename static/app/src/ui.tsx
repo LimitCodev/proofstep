@@ -3,7 +3,9 @@ import type { Logic, Proof, Witness } from '../../../shared/contracts';
 import { check } from './copy/check';
 import { lanes, MODEL_LIMIT, proof as P } from './copy/proof';
 import { words } from './copy/words';
-import { compareSteps, steps, story, type Effect, type Mark, type Step } from './words';
+import { compareSteps, type Mark } from './words/compare';
+import { steps, type Step } from './words/steps';
+import { story, type Effect } from './words/story';
 
 export type Status = 'verified' | 'review' | 'contradicted' | 'unknown' | 'neutral' | 'error' | 'running';
 const GLYPH: Partial<Record<Status, string>> = {

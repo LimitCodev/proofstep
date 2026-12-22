@@ -23,7 +23,8 @@ Which file uses which file, and the names it takes from it. Written by `node too
   - `flow.ts`: Checked, checkPair
   - `read.ts`: FileError, Read, Source, pretty, readFile, readText, sameName
   - `ui.tsx`: Assumptions, Button, Counterexample, FileButton, Notice, Status, StatusMark, Steps, Technical, Title, useSteps
-  - `words.ts`: cost, steps, why
+  - `words/steps.ts`: steps
+  - `words/summary.ts`: cost, why
 - **Results.tsx**
   - `shared/contracts.ts`: Outcome, RuleResult
   - `shared/envelope.ts`: Vault
@@ -35,7 +36,7 @@ Which file uses which file, and the names it takes from it. Written by `node too
   - `copy/rule.ts`: rule
   - `flow.ts`: FinalFile, analyzeAll, buildFinal
   - `ui.tsx`: Button, Notice, Status, StatusMark, Technical, Title
-  - `words.ts`: cost
+  - `words/summary.ts`: cost
 - **Rule.tsx**
   - `shared/contracts.ts`: RuleResult
   - `shared/envelope.ts`: RuleJson, Vault, fromLogic, toLogic
@@ -44,7 +45,7 @@ Which file uses which file, and the names it takes from it. Written by `node too
   - `copy/rule.ts`: rule
   - `read.ts`: pretty
   - `ui.tsx`: Assumptions, Button, Counterexample, StatusMark, Steps, Title, useSteps
-  - `words.ts`: cost, why
+  - `words/summary.ts`: cost, why
 - **Start.tsx**
   - `copy/files.ts`: FILE_ERROR
   - `copy/start.ts`: start
@@ -89,11 +90,34 @@ Which file uses which file, and the names it takes from it. Written by `node too
   - `copy/check.ts`: check
   - `copy/proof.ts`: MODEL_LIMIT, lanes, proof
   - `copy/words.ts`: words
-  - `words.ts`: Effect, Mark, Step, compareSteps, steps, story
-- **words.ts**
-  - `shared/contracts.ts`: Cost, Logic, Node, PathCost, Proof, Witness
+  - `words/compare.ts`: Mark, compareSteps
+  - `words/steps.ts`: Step, steps
+  - `words/story.ts`: Effect, story
+- **words/compare.ts**
+  - `copy/words.ts`: words
+  - `words/steps.ts`: Step
+- **words/facts.ts**
+  - `shared/contracts.ts`: Logic, Witness
+  - `copy/words.ts`: words
+  - `words/names.ts`: Obj, cap, component, field, val
+- **words/names.ts**
+  - `copy/words.ts`: words
+- **words/steps.ts**
+  - `shared/contracts.ts`: Logic, Node
+  - `copy/words.ts`: words
+  - `words/names.ts`: Obj, component, cut, field, hide, obj, val
+- **words/story.ts**
+  - `shared/contracts.ts`: Logic, Witness
+  - `copy/words.ts`: words
+  - `words/compare.ts`: align
+  - `words/facts.ts`: fact
+  - `words/names.ts`: MARKS, Obj, cap, cut, field, hide, obj
+  - `words/steps.ts`: action
+- **words/summary.ts**
+  - `shared/contracts.ts`: Cost, Logic, Node, PathCost, Proof
   - `copy/proof.ts`: reason
   - `copy/words.ts`: words
+  - `words/names.ts`: cap, component, hide
 
 ## src
 

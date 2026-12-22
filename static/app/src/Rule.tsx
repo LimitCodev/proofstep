@@ -6,7 +6,7 @@ import { rule as T } from './copy/rule';
 import { pretty } from './read';
 import { OUTCOME_MARK } from './Results';
 import { Assumptions, Button, Counterexample, StatusMark, Steps, Title, useSteps } from './ui';
-import { cost, why } from './words';
+import { cost, why } from './words/summary';
 
 export function Rule({ rule, name, result: r, vault, onBack }: { rule: RuleJson; name: string; result: RuleResult; vault: Vault; onBack: () => void }) {
   const [copied, setCopied] = useState<'no' | 'yes' | 'blocked'>('no');

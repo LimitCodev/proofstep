@@ -9,7 +9,7 @@ import { rule as R } from './copy/rule';
 import { analyzeAll, buildFinal, type FinalFile } from './flow';
 import { Rule } from './Rule';
 import { Button, Notice, StatusMark, Technical, Title, type Status } from './ui';
-import { cost } from './words';
+import { cost } from './words/summary';
 
 export const OUTCOME_MARK: Record<Outcome, Status> = { optimized: 'verified', kept: 'review', already_minimal: 'neutral', not_analyzed: 'unknown' };
 const PAGE = 200, LONG = 20; // with more rules than LONG, the download is off the screen

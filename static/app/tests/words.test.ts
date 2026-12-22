@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Logic, Witness } from '../../../shared/contracts';
-import { align, compareSteps, story, steps } from '../src/words';
+import { align, compareSteps } from '../src/words/compare';
+import { steps } from '../src/words/steps';
+import { story } from '../src/words/story';
 
 const logic = (...jql: string[]): Logic => ({ trigger: { component: 'TRIGGER', type: 'jira.issue.event.trigger:created' }, canOtherRuleTrigger: null,
   components: jql.map((value) => ({ component: 'CONDITION', type: 'jira.jql.condition', value })) });

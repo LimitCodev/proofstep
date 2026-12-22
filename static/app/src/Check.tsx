@@ -9,7 +9,8 @@ import { VERDICT } from './copy/proof';
 import { checkPair, type Checked } from './flow';
 import { pretty, readFile, readText, sameName, type FileError, type Read, type Source } from './read';
 import { Assumptions, Button, Counterexample, FileButton, Notice, StatusMark, Steps, Technical, Title, useSteps, type Status } from './ui';
-import { cost, steps, why } from './words';
+import { steps } from './words/steps';
+import { cost, why } from './words/summary';
 
 /** `text` always holds one rule. `rules` is the export it was picked from, when there was more than one. */
 export interface Side { text: string; rules: RuleJson[]; pick: number | null; guessed: boolean; json: boolean; bad: FileError | null }
