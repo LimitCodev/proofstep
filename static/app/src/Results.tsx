@@ -168,7 +168,7 @@ export function Results({ file, vault, onBack, onCheck }: { file: File_; vault: 
                       {r ? <button type="button" ref={(b) => { if (b) rows.current.set(ref, b); else rows.current.delete(ref); }} className="cursor-pointer rounded-sm text-left font-medium text-link hover:underline" onClick={() => { cameFrom.current = ref; setOpen(ref); }}>{name(ref)}</button> : name(ref)}
                       {hook && <p className="max-w-prose pt-1 text-subtle">{R.warning.INCOMING_WEBHOOK}</p>}
                     </td>
-                    <td className="py-2.5 pr-4 whitespace-nowrap tabular-nums">{r?.outcome === 'optimized' ? T.change(cost(r.before), cost(r.after)) : cost(r?.before)}</td>
+                    <td className="py-2.5 pr-4 tabular-nums md:min-w-56">{r?.outcome === 'optimized' ? T.change(cost(r.before), cost(r.after)) : cost(r?.before)}</td>
                     <td className="py-2.5">
                       {r ? <span className="flex gap-2 whitespace-nowrap"><span className="pt-0.5"><StatusMark s={OUTCOME_MARK[r.outcome]} /></span>{OUTCOME[r.outcome]}</span> : phase !== 'running' || lost.has(ref) ? <span className="text-subtle">{T.notChecked}</span> : null}
                     </td>
