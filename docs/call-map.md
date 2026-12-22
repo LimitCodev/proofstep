@@ -1,0 +1,247 @@
+# Call map
+
+Which file uses which file, and the names it takes from it. Written by `node tools/call-map.mjs`: do not edit.
+
+## static/app/src
+
+- **App.tsx**
+  - `fixtures/sample-export.json`: (default)
+  - `shared/envelope.ts`: Vault
+  - `Check.tsx`: Check
+  - `Results.tsx`: Results
+  - `Start.tsx`: Start
+  - `copy/start.ts`: start
+  - `read.ts`: File_, readText
+  - `sides.ts`: Sides, emptySide
+- **Check.tsx**
+  - `fixtures/tempting-rewrite.json`: (default)
+  - `shared/contracts.ts`: Cost, Node
+  - `shared/envelope.ts`: RuleJson, Vault
+  - `CheckPanel.tsx`: Panel
+  - `CheckVerdict.tsx`: Failed, State, Verdict
+  - `api.ts`: CallFailed, call
+  - `copy/check.ts`: check
+  - `copy/proof.ts`: VERDICT
+  - `edits.ts`: edits, fixTempting
+  - `flow.ts`: checkPair
+  - `read.ts`: pretty
+  - `sides.ts`: Sides, emptySide, load, pickRule, useRule
+  - `ui/basics.tsx`: Button, StatusMark, Title
+  - `ui/steps.tsx`: Steps, useSteps
+  - `words/steps.ts`: steps
+  - `words/summary.ts`: cost
+- **CheckPanel.tsx**
+  - `copy/check.ts`: check
+  - `copy/files.ts`: FILE_ERROR
+  - `read.ts`: Read, Source, readFile, readText
+  - `sides.ts`: Key, Side, emptySide
+  - `ui/basics.tsx`: Button, FileButton, StatusMark
+- **CheckVerdict.tsx**
+  - `shared/contracts.ts`: Proof
+  - `copy/check.ts`: check
+  - `copy/proof.ts`: VERDICT
+  - `flow.ts`: Checked
+  - `ui/basics.tsx`: Button, Notice, Status, StatusMark, Technical
+  - `ui/proof.tsx`: Assumptions, Counterexample
+  - `words/summary.ts`: why
+- **Download.tsx**
+  - `copy/results.ts`: results
+  - `ui/basics.tsx`: Button, Notice, StatusMark, Technical
+  - `useDownload.ts`: useDownload
+- **Results.tsx**
+  - `shared/envelope.ts`: Vault
+  - `Download.tsx`: Download
+  - `ResultsTable.tsx`: ResultsTable, View
+  - `Rule.tsx`: Rule
+  - `copy/check.ts`: check
+  - `copy/results.ts`: results
+  - `read.ts`: File_
+  - `ui/basics.tsx`: Button, Notice, OUTCOME_MARK, StatusMark, Technical, Title
+  - `useAnalysis.ts`: useAnalysis
+  - `useDownload.ts`: useDownload
+- **ResultsTable.tsx**
+  - `shared/contracts.ts`: RuleResult
+  - `shared/envelope.ts`: RuleJson
+  - `copy/results.ts`: OUTCOME, results
+  - `copy/rule.ts`: rule
+  - `ui/basics.tsx`: Button, OUTCOME_MARK, StatusMark
+  - `useAnalysis.ts`: Got, Phase
+  - `words/summary.ts`: cost
+- **Rule.tsx**
+  - `shared/contracts.ts`: RuleResult
+  - `shared/envelope.ts`: RuleJson, Vault, fromLogic, toLogic
+  - `copy/results.ts`: OUTCOME
+  - `copy/rule.ts`: rule
+  - `read.ts`: pretty
+  - `ui/basics.tsx`: Button, OUTCOME_MARK, StatusMark, Title
+  - `ui/proof.tsx`: Assumptions, Counterexample
+  - `ui/steps.tsx`: Steps, useSteps
+  - `words/summary.ts`: cost, why
+- **Start.tsx**
+  - `copy/files.ts`: FILE_ERROR
+  - `copy/start.ts`: start
+  - `read.ts`: FileError, Source, readFile
+  - `ui/basics.tsx`: Button, FileButton, Notice, Title
+- **api.ts**
+  - `shared/contracts.ts`: ErrorCode, Reply, Resolvers
+  - `dev/adapter.ts`: (loaded when needed)
+- **copy/check.ts**
+  - `copy/count.ts`: n
+- **copy/count.ts** uses no other file
+- **copy/files.ts**
+  - `read.ts`: FileError
+- **copy/proof.ts**
+  - `shared/contracts.ts`: AssumptionId, Proof, UnknownReason
+  - `copy/count.ts`: n
+- **copy/results.ts**
+  - `shared/contracts.ts`: Outcome
+  - `copy/count.ts`: n, rules
+- **copy/rule.ts**
+  - `shared/contracts.ts`: RewriteId, Warning
+  - `copy/count.ts`: n
+- **copy/start.ts** uses no other file
+- **copy/words.ts**
+  - `copy/count.ts`: n
+- **dev/adapter.ts** uses no other file
+- **edits.ts**
+  - `shared/contracts.ts`: Node
+  - `shared/envelope.ts`: RuleJson
+- **final.ts**
+  - `shared/contracts.ts`: Logic
+  - `shared/envelope.ts`: Parsed, RuleJson, Vault, fromLogic, pair, wrap
+  - `api.ts`: CallFailed
+  - `flow.ts`: verifyAll
+  - `read.ts`: HIDDEN, readText
+- **flow.ts**
+  - `shared/contracts.ts`: LIMITS, Logic, Proof, RuleResult
+  - `shared/envelope.ts`: RuleJson, Vault, batch, pair, toLogic
+  - `api.ts`: CallFailed, call
+- **main.tsx**
+  - `App.tsx`: App
+  - `api.ts`: followTheme
+  - `styles.css`: (whole file)
+- **read.ts**
+  - `shared/contracts.ts`: LIMITS
+  - `shared/envelope.ts`: Parsed, RuleJson, isRule, parseExport
+- **sides.ts**
+  - `shared/contracts.ts`: Logic
+  - `shared/envelope.ts`: RuleJson, Vault, toLogic
+  - `read.ts`: FileError, Read, Source, pretty, readText, sameName
+- **styles.css** uses no other file
+- **ui/basics.tsx**
+  - `shared/contracts.ts`: Outcome
+  - `copy/check.ts`: check
+- **ui/proof.tsx**
+  - `shared/contracts.ts`: Logic, Proof, Witness
+  - `copy/proof.ts`: MODEL_LIMIT, lanes, proof
+  - `words/story.ts`: Effect, story
+- **ui/steps.tsx**
+  - `shared/contracts.ts`: Logic
+  - `copy/words.ts`: words
+  - `words/compare.ts`: Mark, compareSteps
+  - `words/steps.ts`: Step, steps
+- **useAnalysis.ts**
+  - `shared/contracts.ts`: RuleResult
+  - `shared/envelope.ts`: RuleJson, Vault
+  - `flow.ts`: analyzeAll
+- **useDownload.ts**
+  - `shared/contracts.ts`: RuleResult
+  - `shared/envelope.ts`: Vault
+  - `api.ts`: CallFailed
+  - `copy/results.ts`: results
+  - `final.ts`: FinalFile, buildFinal
+  - `read.ts`: File_
+  - `useAnalysis.ts`: Got
+- **words/compare.ts**
+  - `copy/words.ts`: words
+  - `words/steps.ts`: Step
+- **words/facts.ts**
+  - `shared/contracts.ts`: Logic, Witness
+  - `copy/words.ts`: words
+  - `words/names.ts`: Obj, cap, component, field, val
+- **words/names.ts**
+  - `copy/words.ts`: words
+- **words/steps.ts**
+  - `shared/contracts.ts`: Logic, Node
+  - `copy/words.ts`: words
+  - `words/names.ts`: Obj, component, cut, field, hide, obj, val
+- **words/story.ts**
+  - `shared/contracts.ts`: Logic, Witness
+  - `copy/words.ts`: words
+  - `words/compare.ts`: align
+  - `words/facts.ts`: fact
+  - `words/names.ts`: MARKS, Obj, cap, cut, field, hide, obj
+  - `words/steps.ts`: action
+- **words/summary.ts**
+  - `shared/contracts.ts`: Cost, Logic, Node, PathCost, Proof
+  - `copy/proof.ts`: reason
+  - `copy/words.ts`: words
+  - `words/names.ts`: cap, component, hide
+
+## src
+
+- **actions.ts**
+  - `shared/contracts.ts`: ActionError, Cost, ErrorCode, ExplainCostOut, Explained, LIMITS, Node, OptimizeRuleOut, PathCost, Proof, VerifyRuleOut, Witness
+  - `shared/envelope.ts`: Parsed, RuleJson, Vault, fromLogic, isRule, pair, parseExport, sameEnvelope, toLogic, wrap
+  - `adapt.ts`: analyzeOne, explain, verify, version
+  - `resolvers.ts`: ANALYZE_BUDGET, ROUNDED, VERIFY_BUDGET
+  - `validate.ts`: codeOf, guard, hasRoundedNumber, repeatsKey
+- **adapt.ts**
+  - `shared/contracts.ts`: EngineIn, EngineOut, EngineResult, Explained, Logic, Proof, RuleResult
+  - `engine/index.ts`: EngineCrash, engine
+- **engine/index.ts**
+  - `engine/asm.js`: (loaded when needed)
+  - `engine/wasm-bytes.js`: (default)
+- **index.ts**
+  - `actions.ts`: explainCost, optimizeRule, verifyRule
+  - `resolvers.ts`: handlers
+- **resolvers.ts**
+  - `shared/contracts.ts`: Logic, Proof, Reply, Resolvers, RuleResult
+  - `adapt.ts`: analyzeOne, explain, verify, version
+  - `engine/index.ts`: EngineUnavailable, backend
+  - `validate.ts`: Bad, analyzeInput, codeOf, explainInput, hasRoundedNumber, healthInput, verifyInput
+- **validate.ts**
+  - `shared/contracts.ts`: ErrorCode, LIMITS, Logic
+  - `adapt.ts`: NotARule
+  - `engine/index.ts`: EngineCrash, EngineUnavailable
+
+## shared
+
+- **contracts.ts** uses no other file
+- **envelope.ts**
+  - `contracts.ts`: Logic, Node, Unknown
+
+## engine/src
+
+- **api.rs**
+  - `exec.rs`: Ctx, PRICING_MODEL, Reason, Stop, action_steps
+  - `ir.rs`: (everything)
+  - `rewrite.rs`: Profile, Report, optimize_in
+  - `verify.rs`: FUEL, PathCost, Verdict, cost_within, verify_within
+- **bin/measure.rs**
+  - `exec.rs`: Ctx
+  - `ir.rs`: (everything)
+  - `mutate.rs`: (the module)
+  - `rewrite.rs`: (everything)
+  - `verify.rs`: (everything)
+- **exec.rs**
+  - `ir.rs`: (everything)
+  - `jql.rs`: (the module), Jql
+  - `rewrite.rs`: lifts
+- **ir.rs** uses no other file
+- **jql.rs** uses no other file
+- **lib.rs** uses no other file
+- **mutate.rs**
+  - `exec.rs`: action_steps
+  - `ir.rs`: (everything)
+  - `rewrite.rs`: sequences
+- **rewrite.rs**
+  - `exec.rs`: (the module)
+  - `ir.rs`: (everything)
+  - `jql.rs`: (the module)
+  - `verify.rs`: BRANCH_ITEMS, EDITS_OK, FRESH_INDEX, FUEL, NO_EDIT, PathCost, TRIGGER_DATA, Verdict, leaves, verify, verify_within
+- **verify.rs**
+  - `exec.rs`: (everything)
+  - `ir.rs`: (everything)
+
+Generated code is not read: `src/engine/asm.js` and `src/engine/wasm-bytes.js`.
