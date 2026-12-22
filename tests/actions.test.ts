@@ -136,3 +136,19 @@ test('no answer passes 100 KB', () => {
   const many = (v: string) => text(made(...Array.from({ length: 400 }, (_, i) => ({ ...comment({ comment: v }), id: `${i + 10}` }))));
   const out = verify(many('a'), many('b')); assert.equal(out.verdict, 'refuted'); assert.ok(Buffer.byteLength(text(out)) < 100_000);
 });
+
+test('wrapper keys that look harmless still count', () => {
+  const api = (name: string) => text({ rule: escalate, name });
+  assert.equal(verify(api('a'), api('b')).reason, 'SCOPE_CHANGED');
+  assert.equal(verify(api('a'), api('a')).verdict, 'proven');
+});
+test('a header value never comes back in a counterexample', () => {
+  const call = (id: string, value: string) => node(id, 'ACTION', 'acme.request', { headers: [{ name: 'X-Signature', value }] });
+  const v = verify(text(made(call('2', 'k3y-canary'))), text(made(call('2', 'other-canary'))));
+  assert.equal(v.verdict, 'refuted'); assert.ok(!text(v).includes('canary'), text(v));
+});
+test('a long hostile text does not hold the function', () => {
+  const start = performance.now();
+  for (const c of ['a', 'a.', 'token', 'x:/']) verify(text(made(comment(c.repeat(55_000 / c.length)))), text(made(comment('b'))));
+  assert.ok(performance.now() - start < 3000, `${performance.now() - start} ms`);
+});
