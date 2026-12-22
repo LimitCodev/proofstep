@@ -1,0 +1,1052 @@
+{
+  "cloud": true,
+  "rules": [
+    {
+      "id": 9001,
+      "clientKey": "00000000-0000-0000-0000-000000000000",
+      "name": "PR merged moves ticket to QA",
+      "state": "DISABLED",
+      "description": "Near-real example, built for this research. Lumbra Freight is a fictional company. Any of the 4 repositories; waits until no pull request is open.",
+      "authorAccountId": "fictional-account",
+      "actor": {
+        "type": "ACCOUNT_ID",
+        "value": "fictional-automation-actor"
+      },
+      "created": 1764547200000,
+      "updated": 1766361600000,
+      "trigger": {
+        "id": "41000001",
+        "component": "TRIGGER",
+        "parentId": null,
+        "conditionParentId": null,
+        "schemaVersion": 1,
+        "type": "devops.pr.event.trigger:merged",
+        "value": {
+          "tagType": "USES_DEVOPS_INTEGRATION",
+          "tagValue": "PULL_REQUEST"
+        },
+        "children": [],
+        "conditions": []
+      },
+      "components": [
+        {
+          "id": "41000002",
+          "component": "CONDITION",
+          "parentId": null,
+          "conditionParentId": null,
+          "schemaVersion": 1,
+          "type": "jira.jql.condition",
+          "value": "project = LUM AND status = \"In Review\"",
+          "children": [],
+          "conditions": []
+        },
+        {
+          "id": "41000003",
+          "component": "CONDITION",
+          "parentId": null,
+          "conditionParentId": null,
+          "schemaVersion": 1,
+          "type": "jira.jql.condition",
+          "value": "development[pullrequests].open = 0",
+          "children": [],
+          "conditions": []
+        },
+        {
+          "id": "41000004",
+          "component": "ACTION",
+          "parentId": null,
+          "conditionParentId": null,
+          "schemaVersion": 10,
+          "type": "jira.issue.transition",
+          "value": {
+            "operations": [],
+            "advancedFields": null,
+            "sendNotifications": true,
+            "useLegacyRendering": false,
+            "destinationStatus": {
+              "type": "NAME",
+              "value": "Ready for QA"
+            },
+            "transitionMatch": ""
+          },
+          "children": [],
+          "conditions": []
+        },
+        {
+          "id": "41000005",
+          "component": "ACTION",
+          "parentId": null,
+          "conditionParentId": null,
+          "schemaVersion": 1,
+          "type": "jira.issue.comment",
+          "value": {
+            "comment": "Merged: {{pullRequest.title}}\n{{pullRequest.url}}",
+            "publicComment": false,
+            "commentVisibility": null,
+            "sendNotifications": true,
+            "addCommentOnce": false,
+            "useLegacyRendering": false
+          },
+          "children": [],
+          "conditions": []
+        }
+      ],
+      "canOtherRuleTrigger": false,
+      "notifyOnError": "FIRSTERROR",
+      "projects": [
+        {
+          "projectId": "10050",
+          "projectTypeKey": "software"
+        }
+      ],
+      "labels": [],
+      "tags": [
+        {
+          "id": 1,
+          "tagType": "USES_DEVOPS_INTEGRATION",
+          "tagValue": "PULL_REQUEST"
+        }
+      ]
+    },
+    {
+      "id": 9002,
+      "clientKey": "00000000-0000-0000-0000-000000000000",
+      "name": "Broken main build reopens tickets",
+      "state": "DISABLED",
+      "description": "Near-real example, built for this research. Lumbra Freight is a fictional company. CI of lumbra-web, lumbra-api, lumbra-mobile and lumbra-infra posts the keys in the failed commit range.",
+      "authorAccountId": "fictional-account",
+      "actor": {
+        "type": "ACCOUNT_ID",
+        "value": "fictional-automation-actor"
+      },
+      "created": 1764547200000,
+      "updated": 1766361600000,
+      "trigger": {
+        "id": "41000006",
+        "component": "TRIGGER",
+        "parentId": null,
+        "conditionParentId": null,
+        "schemaVersion": 1,
+        "type": "jira.incoming.webhook",
+        "value": {
+          "webhookToken": "REDACTED",
+          "searchOrProvide": "none",
+          "jql": null
+        },
+        "children": [],
+        "conditions": []
+      },
+      "components": [
+        {
+          "id": "41000007",
+          "component": "CONDITION",
+          "parentId": null,
+          "conditionParentId": null,
+          "schemaVersion": 1,
+          "type": "jira.comparator.condition",
+          "value": {
+            "first": "{{webhookData.conclusion}}",
+            "second": "failure",
+            "operator": "EQUALS"
+          },
+          "children": [],
+          "conditions": []
+        },
+        {
+          "id": "41000008",
+          "component": "CONDITION",
+          "parentId": null,
+          "conditionParentId": null,
+          "schemaVersion": 1,
+          "type": "jira.comparator.condition",
+          "value": {
+            "first": "{{webhookData.branch}}",
+            "second": "main",
+            "operator": "EQUALS"
+          },
+          "children": [],
+          "conditions": []
+        },
+        {
+          "id": "41000009",
+          "component": "ACTION",
+          "parentId": null,
+          "conditionParentId": null,
+          "schemaVersion": 1,
+          "type": "codebarrel.action.log",
+          "value": "Build {{webhookData.runId}} failed in {{webhookData.repository}}",
+          "children": [],
+          "conditions": []
+        },
+        {
+          "id": "41000013",
+          "component": "BRANCH",
+          "parentId": null,
+          "conditionParentId": null,
+          "schemaVersion": 1,
+          "type": "jira.issue.related",
+          "value": {
+            "relatedType": "jql",
+            "jql": "key in ({{webhookData.issueKeys}})",
+            "linkTypes": [],
+            "onlyUpdatedIssues": false,
+            "processIssuesInBulk": false
+          },
+          "children": [
+            {
+              "id": "41000010",
+              "component": "CONDITION",
+              "parentId": "41000013",
+              "conditionParentId": null,
+              "schemaVersion": 1,
+              "type": "jira.jql.condition",
+              "value": "statusCategory = Done",
+              "children": [],
+              "conditions": []
+            },
+            {
+              "id": "41000011",
+              "component": "ACTION",
+              "parentId": "41000013",
+              "conditionParentId": null,
+              "schemaVersion": 10,
+              "type": "jira.issue.transition",
+              "value": {
+                "operations": [],
+                "advancedFields": null,
+                "sendNotifications": true,
+                "useLegacyRendering": false,
+                "destinationStatus": {
+                  "type": "NAME",
+                  "value": "Reopened"
+                },
+                "transitionMatch": ""
+              },
+              "children": [],
+              "conditions": []
+            },
+            {
+              "id": "41000012",
+              "component": "ACTION",
+              "parentId": "41000013",
+              "conditionParentId": null,
+              "schemaVersion": 1,
+              "type": "jira.issue.comment",
+              "value": {
+                "comment": "Main is red in {{webhookData.repository}}: {{webhookData.runUrl}}",
+                "publicComment": false,
+                "commentVisibility": null,
+                "sendNotifications": true,
+                "addCommentOnce": false,
+                "useLegacyRendering": false
+              },
+              "children": [],
+              "conditions": []
+            }
+          ],
+          "conditions": []
+        }
+      ],
+      "canOtherRuleTrigger": false,
+      "notifyOnError": "FIRSTERROR",
+      "projects": [
+        {
+          "projectId": "10050",
+          "projectTypeKey": "software"
+        }
+      ],
+      "labels": [],
+      "tags": []
+    },
+    {
+      "id": 9003,
+      "clientKey": "00000000-0000-0000-0000-000000000000",
+      "name": "Escalate urgent tickets",
+      "state": "DISABLED",
+      "description": "Near-real example, built for this research. Lumbra Freight is a fictional company. Routes to the platform team, tells the assignee the current due date, then shortens it.",
+      "authorAccountId": "fictional-account",
+      "actor": {
+        "type": "ACCOUNT_ID",
+        "value": "fictional-automation-actor"
+      },
+      "created": 1764547200000,
+      "updated": 1766361600000,
+      "trigger": {
+        "id": "41000014",
+        "component": "TRIGGER",
+        "parentId": null,
+        "conditionParentId": null,
+        "schemaVersion": 2,
+        "type": "jira.issue.field.changed",
+        "value": {
+          "fields": [
+            {
+              "value": "priority",
+              "type": "field"
+            }
+          ],
+          "actions": []
+        },
+        "children": [],
+        "conditions": []
+      },
+      "components": [
+        {
+          "id": "41000015",
+          "component": "CONDITION",
+          "parentId": null,
+          "conditionParentId": null,
+          "schemaVersion": 1,
+          "type": "jira.jql.condition",
+          "value": "project = LUM AND priority = Highest AND statusCategory != Done",
+          "children": [],
+          "conditions": []
+        },
+        {
+          "id": "41000016",
+          "component": "ACTION",
+          "parentId": null,
+          "conditionParentId": null,
+          "schemaVersion": 1,
+          "type": "codebarrel.action.log",
+          "value": "Escalating {{issue.key}}",
+          "children": [],
+          "conditions": []
+        },
+        {
+          "id": "41000017",
+          "component": "CONDITION",
+          "parentId": null,
+          "conditionParentId": null,
+          "schemaVersion": 1,
+          "type": "jira.jql.condition",
+          "value": "project = LUM AND priority = Highest AND statusCategory != Done",
+          "children": [],
+          "conditions": []
+        },
+        {
+          "id": "41000018",
+          "component": "ACTION",
+          "parentId": null,
+          "conditionParentId": null,
+          "schemaVersion": 10,
+          "type": "jira.issue.edit",
+          "value": {
+            "operations": [
+              {
+                "field": {
+                  "type": "ID",
+                  "value": "customfield_10080"
+                },
+                "fieldType": "com.atlassian.jira.plugin.system.customfieldtypes:select",
+                "type": "SET",
+                "value": {
+                  "type": "ID",
+                  "value": "10201"
+                }
+              }
+            ],
+            "advancedFields": null,
+            "sendNotifications": false,
+            "useLegacyRendering": false
+          },
+          "children": [],
+          "conditions": []
+        },
+        {
+          "id": "41000019",
+          "component": "ACTION",
+          "parentId": null,
+          "conditionParentId": null,
+          "schemaVersion": 3,
+          "type": "jira.issue.outgoing.email",
+          "value": {
+            "from": "",
+            "fromName": "",
+            "replyTo": "",
+            "to": [
+              {
+                "type": "COPY",
+                "value": "assignee"
+              }
+            ],
+            "cc": [],
+            "bcc": [],
+            "subject": "Urgent: {{issue.key}}",
+            "body": "Now Highest. Original due date: {{issue.duedate}}",
+            "mimeType": "text/html",
+            "convertLineBreaks": true
+          },
+          "children": [],
+          "conditions": []
+        },
+        {
+          "id": "41000020",
+          "component": "ACTION",
+          "parentId": null,
+          "conditionParentId": null,
+          "schemaVersion": 10,
+          "type": "jira.issue.edit",
+          "value": {
+            "operations": [
+              {
+                "field": {
+                  "type": "ID",
+                  "value": "duedate"
+                },
+                "fieldType": "duedate",
+                "type": "SET",
+                "value": "{{now.plusBusinessDays(1)}}"
+              }
+            ],
+            "advancedFields": null,
+            "sendNotifications": false,
+            "useLegacyRendering": false
+          },
+          "children": [],
+          "conditions": []
+        }
+      ],
+      "canOtherRuleTrigger": false,
+      "notifyOnError": "FIRSTERROR",
+      "projects": [
+        {
+          "projectId": "10050",
+          "projectTypeKey": "software"
+        }
+      ],
+      "labels": [],
+      "tags": []
+    },
+    {
+      "id": 9004,
+      "clientKey": "00000000-0000-0000-0000-000000000000",
+      "name": "Close parent when all sub-tasks are done",
+      "state": "DISABLED",
+      "description": "Near-real example, built for this research. Lumbra Freight is a fictional company. Runs on each finished sub-task.",
+      "authorAccountId": "fictional-account",
+      "actor": {
+        "type": "ACCOUNT_ID",
+        "value": "fictional-automation-actor"
+      },
+      "created": 1764547200000,
+      "updated": 1766361600000,
+      "trigger": {
+        "id": "41000021",
+        "component": "TRIGGER",
+        "parentId": null,
+        "conditionParentId": null,
+        "schemaVersion": 1,
+        "type": "jira.issue.event.trigger:transitioned",
+        "value": {
+          "eventKey": "jira:issue_updated",
+          "issueEvent": "issue_generic",
+          "fromStatus": [],
+          "toStatus": [
+            {
+              "type": "NAME",
+              "value": "Done"
+            }
+          ]
+        },
+        "children": [],
+        "conditions": []
+      },
+      "components": [
+        {
+          "id": "41000022",
+          "component": "CONDITION",
+          "parentId": null,
+          "conditionParentId": null,
+          "schemaVersion": 3,
+          "type": "jira.issue.condition",
+          "value": {
+            "selectedField": {
+              "type": "ID",
+              "value": "issuetype"
+            },
+            "selectedFieldType": "issuetype",
+            "comparison": "EQUALS",
+            "compareValue": {
+              "type": "ID",
+              "modifier": null,
+              "value": "10003",
+              "multiValue": false,
+              "source": null
+            }
+          },
+          "children": [],
+          "conditions": []
+        },
+        {
+          "id": "41000025",
+          "component": "BRANCH",
+          "parentId": null,
+          "conditionParentId": null,
+          "schemaVersion": 1,
+          "type": "jira.issue.related",
+          "value": {
+            "relatedType": "parent",
+            "jql": "",
+            "linkTypes": [],
+            "onlyUpdatedIssues": false,
+            "processIssuesInBulk": false
+          },
+          "children": [
+            {
+              "id": "41000023",
+              "component": "CONDITION",
+              "parentId": "41000025",
+              "conditionParentId": null,
+              "schemaVersion": 1,
+              "type": "jira.issues.related.condition",
+              "value": {
+                "relatedType": "subtasks",
+                "linkTypes": [],
+                "operator": "allmatch",
+                "relatedJql": "",
+                "compareJql": "statusCategory = Done",
+                "jql": ""
+              },
+              "children": [],
+              "conditions": []
+            },
+            {
+              "id": "41000024",
+              "component": "ACTION",
+              "parentId": "41000025",
+              "conditionParentId": null,
+              "schemaVersion": 10,
+              "type": "jira.issue.transition",
+              "value": {
+                "operations": [],
+                "advancedFields": null,
+                "sendNotifications": true,
+                "useLegacyRendering": false,
+                "destinationStatus": {
+                  "type": "NAME",
+                  "value": "Done"
+                },
+                "transitionMatch": ""
+              },
+              "children": [],
+              "conditions": []
+            }
+          ],
+          "conditions": []
+        }
+      ],
+      "canOtherRuleTrigger": false,
+      "notifyOnError": "FIRSTERROR",
+      "projects": [
+        {
+          "projectId": "10050",
+          "projectTypeKey": "software"
+        }
+      ],
+      "labels": [],
+      "tags": []
+    },
+    {
+      "id": 9005,
+      "clientKey": "00000000-0000-0000-0000-000000000000",
+      "name": "Triage new customer bugs",
+      "state": "DISABLED",
+      "description": "Near-real example, built for this research. Lumbra Freight is a fictional company. First rule the support team asks about.",
+      "authorAccountId": "fictional-account",
+      "actor": {
+        "type": "ACCOUNT_ID",
+        "value": "fictional-automation-actor"
+      },
+      "created": 1764547200000,
+      "updated": 1766361600000,
+      "trigger": {
+        "id": "41000026",
+        "component": "TRIGGER",
+        "parentId": null,
+        "conditionParentId": null,
+        "schemaVersion": 1,
+        "type": "jira.issue.event.trigger:created",
+        "value": {
+          "eventKey": "jira:issue_created",
+          "issueEvent": "issue_created"
+        },
+        "children": [],
+        "conditions": []
+      },
+      "components": [
+        {
+          "id": "41000027",
+          "component": "CONDITION",
+          "parentId": null,
+          "conditionParentId": null,
+          "schemaVersion": 1,
+          "type": "jira.jql.condition",
+          "value": "project = LUM AND issuetype = Bug",
+          "children": [],
+          "conditions": []
+        },
+        {
+          "id": "41000028",
+          "component": "CONDITION",
+          "parentId": null,
+          "conditionParentId": null,
+          "schemaVersion": 1,
+          "type": "jira.jql.condition",
+          "value": "priority = High OR labels = customer-escalation",
+          "children": [],
+          "conditions": []
+        },
+        {
+          "id": "41000029",
+          "component": "ACTION",
+          "parentId": null,
+          "conditionParentId": null,
+          "schemaVersion": 10,
+          "type": "jira.issue.edit",
+          "value": {
+            "operations": [
+              {
+                "field": {
+                  "type": "ID",
+                  "value": "priority"
+                },
+                "fieldType": "priority",
+                "type": "SET",
+                "value": {
+                  "type": "NAME",
+                  "value": "Highest"
+                }
+              }
+            ],
+            "advancedFields": null,
+            "sendNotifications": false,
+            "useLegacyRendering": false
+          },
+          "children": [],
+          "conditions": []
+        },
+        {
+          "id": "41000030",
+          "component": "ACTION",
+          "parentId": null,
+          "conditionParentId": null,
+          "schemaVersion": 10,
+          "type": "jira.issue.edit",
+          "value": {
+            "operations": [
+              {
+                "field": {
+                  "type": "ID",
+                  "value": "customfield_10080"
+                },
+                "fieldType": "com.atlassian.jira.plugin.system.customfieldtypes:select",
+                "type": "SET",
+                "value": {
+                  "type": "ID",
+                  "value": "10200"
+                }
+              }
+            ],
+            "advancedFields": null,
+            "sendNotifications": false,
+            "useLegacyRendering": false
+          },
+          "children": [],
+          "conditions": []
+        },
+        {
+          "id": "41000031",
+          "component": "ACTION",
+          "parentId": null,
+          "conditionParentId": null,
+          "schemaVersion": 1,
+          "type": "jira.issue.comment",
+          "value": {
+            "comment": "Thanks, triage starts today. Queue: Support intake.",
+            "publicComment": false,
+            "commentVisibility": null,
+            "sendNotifications": true,
+            "addCommentOnce": false,
+            "useLegacyRendering": false
+          },
+          "children": [],
+          "conditions": []
+        }
+      ],
+      "canOtherRuleTrigger": false,
+      "notifyOnError": "FIRSTERROR",
+      "projects": [
+        {
+          "projectId": "10050",
+          "projectTypeKey": "software"
+        }
+      ],
+      "labels": [],
+      "tags": []
+    },
+    {
+      "id": 9006,
+      "clientKey": "00000000-0000-0000-0000-000000000000",
+      "name": "Page on-call for incidents",
+      "state": "DISABLED",
+      "description": "Near-real example, built for this research. Lumbra Freight is a fictional company. Uses a paging action from a marketplace app (invented type).",
+      "authorAccountId": "fictional-account",
+      "actor": {
+        "type": "ACCOUNT_ID",
+        "value": "fictional-automation-actor"
+      },
+      "created": 1764547200000,
+      "updated": 1766361600000,
+      "trigger": {
+        "id": "41000032",
+        "component": "TRIGGER",
+        "parentId": null,
+        "conditionParentId": null,
+        "schemaVersion": 1,
+        "type": "jira.issue.event.trigger:created",
+        "value": {
+          "eventKey": "jira:issue_created",
+          "issueEvent": "issue_created"
+        },
+        "children": [],
+        "conditions": []
+      },
+      "components": [
+        {
+          "id": "41000033",
+          "component": "CONDITION",
+          "parentId": null,
+          "conditionParentId": null,
+          "schemaVersion": 1,
+          "type": "jira.jql.condition",
+          "value": "project = LUM AND issuetype = Incident",
+          "children": [],
+          "conditions": []
+        },
+        {
+          "id": "41000034",
+          "component": "ACTION",
+          "parentId": null,
+          "conditionParentId": null,
+          "schemaVersion": 10,
+          "type": "jira.issue.edit",
+          "value": {
+            "operations": [
+              {
+                "field": {
+                  "type": "ID",
+                  "value": "priority"
+                },
+                "fieldType": "priority",
+                "type": "SET",
+                "value": {
+                  "type": "NAME",
+                  "value": "Highest"
+                }
+              }
+            ],
+            "advancedFields": null,
+            "sendNotifications": false,
+            "useLegacyRendering": false
+          },
+          "children": [],
+          "conditions": []
+        },
+        {
+          "id": "41000035",
+          "component": "ACTION",
+          "parentId": null,
+          "conditionParentId": null,
+          "schemaVersion": 1,
+          "type": "jira.issue.refresh.issue",
+          "value": {
+            "delayMs": null
+          },
+          "children": [],
+          "conditions": []
+        },
+        {
+          "id": "41000036",
+          "component": "CONDITION",
+          "parentId": null,
+          "conditionParentId": null,
+          "schemaVersion": 3,
+          "type": "jira.issue.condition",
+          "value": {
+            "selectedField": {
+              "type": "ID",
+              "value": "priority"
+            },
+            "selectedFieldType": "priority",
+            "comparison": "EQUALS",
+            "compareValue": {
+              "type": "NAME",
+              "modifier": null,
+              "value": "Highest",
+              "multiValue": false,
+              "source": null
+            }
+          },
+          "children": [],
+          "conditions": []
+        },
+        {
+          "id": "41000037",
+          "component": "ACTION",
+          "parentId": null,
+          "conditionParentId": null,
+          "schemaVersion": 1,
+          "type": "com.example.marketplace.page-oncall",
+          "value": {
+            "schedule": "platform-primary",
+            "message": "{{issue.key}} {{issue.summary}}"
+          },
+          "children": [],
+          "conditions": []
+        },
+        {
+          "id": "41000038",
+          "component": "ACTION",
+          "parentId": null,
+          "conditionParentId": null,
+          "schemaVersion": 1,
+          "type": "slack.notification",
+          "value": {
+            "webhookUrl": "https://hooks.example.invalid/REDACTED",
+            "body": ":rotating_light: <{{issue.url}}|{{issue.key}}> paged platform-primary",
+            "channel": "#lumbra-oncall",
+            "automationSender": true
+          },
+          "children": [],
+          "conditions": []
+        }
+      ],
+      "canOtherRuleTrigger": false,
+      "notifyOnError": "FIRSTERROR",
+      "projects": [
+        {
+          "projectId": "10050",
+          "projectTypeKey": "software"
+        }
+      ],
+      "labels": [],
+      "tags": []
+    },
+    {
+      "id": 9007,
+      "clientKey": "00000000-0000-0000-0000-000000000000",
+      "name": "Weekday clean-up of stale reviews",
+      "state": "DISABLED",
+      "description": "Near-real example, built for this research. Lumbra Freight is a fictional company. Moves reviews with no activity for 14 days back to To Do.",
+      "authorAccountId": "fictional-account",
+      "actor": {
+        "type": "ACCOUNT_ID",
+        "value": "fictional-automation-actor"
+      },
+      "created": 1764547200000,
+      "updated": 1766361600000,
+      "trigger": {
+        "id": "41000039",
+        "component": "TRIGGER",
+        "parentId": null,
+        "conditionParentId": null,
+        "schemaVersion": 1,
+        "type": "jira.jql.scheduled",
+        "value": {
+          "schedule": {
+            "cronExpression": "0 0 9 ? * MON-FRI *",
+            "method": "CRON",
+            "rate": 0,
+            "rateInterval": 86400
+          },
+          "jql": "project = LUM AND status = \"In Review\"",
+          "executionMode": "jql",
+          "onlyUpdatedIssues": false,
+          "processIssuesInBulk": false
+        },
+        "children": [],
+        "conditions": []
+      },
+      "components": [
+        {
+          "id": "41000040",
+          "component": "CONDITION",
+          "parentId": null,
+          "conditionParentId": null,
+          "schemaVersion": 1,
+          "type": "jira.jql.condition",
+          "value": "updated <= -14d",
+          "children": [],
+          "conditions": []
+        },
+        {
+          "id": "41000041",
+          "component": "CONDITION",
+          "parentId": null,
+          "conditionParentId": null,
+          "schemaVersion": 3,
+          "type": "jira.issue.condition",
+          "value": {
+            "selectedField": {
+              "type": "ID",
+              "value": "resolution"
+            },
+            "selectedFieldType": "resolution",
+            "comparison": "NOT_EQUAL",
+            "compareValue": {
+              "type": "NAME",
+              "modifier": null,
+              "value": "Won't Do",
+              "multiValue": false,
+              "source": null
+            }
+          },
+          "children": [],
+          "conditions": []
+        },
+        {
+          "id": "41000042",
+          "component": "ACTION",
+          "parentId": null,
+          "conditionParentId": null,
+          "schemaVersion": 10,
+          "type": "jira.issue.transition",
+          "value": {
+            "operations": [],
+            "advancedFields": null,
+            "sendNotifications": true,
+            "useLegacyRendering": false,
+            "destinationStatus": {
+              "type": "NAME",
+              "value": "To Do"
+            },
+            "transitionMatch": ""
+          },
+          "children": [],
+          "conditions": []
+        },
+        {
+          "id": "41000043",
+          "component": "ACTION",
+          "parentId": null,
+          "conditionParentId": null,
+          "schemaVersion": 1,
+          "type": "jira.issue.comment",
+          "value": {
+            "comment": "No activity for 14 days, so this went back to To Do. Reopen the review when you are ready.",
+            "publicComment": false,
+            "commentVisibility": null,
+            "sendNotifications": true,
+            "addCommentOnce": false,
+            "useLegacyRendering": false
+          },
+          "children": [],
+          "conditions": []
+        }
+      ],
+      "canOtherRuleTrigger": false,
+      "notifyOnError": "FIRSTERROR",
+      "projects": [
+        {
+          "projectId": "10050",
+          "projectTypeKey": "software"
+        }
+      ],
+      "labels": [],
+      "tags": []
+    },
+    {
+      "id": 9008,
+      "clientKey": "00000000-0000-0000-0000-000000000000",
+      "name": "Sync fix version to sub-tasks",
+      "state": "DISABLED",
+      "description": "Near-real example, built for this research. Lumbra Freight is a fictional company. Sub-tasks live in different repositories but ship in the same release.",
+      "authorAccountId": "fictional-account",
+      "actor": {
+        "type": "ACCOUNT_ID",
+        "value": "fictional-automation-actor"
+      },
+      "created": 1764547200000,
+      "updated": 1766361600000,
+      "trigger": {
+        "id": "41000044",
+        "component": "TRIGGER",
+        "parentId": null,
+        "conditionParentId": null,
+        "schemaVersion": 2,
+        "type": "jira.issue.field.changed",
+        "value": {
+          "fields": [
+            {
+              "value": "fixVersions",
+              "type": "field"
+            }
+          ],
+          "actions": []
+        },
+        "children": [],
+        "conditions": []
+      },
+      "components": [
+        {
+          "id": "41000046",
+          "component": "BRANCH",
+          "parentId": null,
+          "conditionParentId": null,
+          "schemaVersion": 1,
+          "type": "jira.issue.related",
+          "value": {
+            "relatedType": "subtasks",
+            "jql": "",
+            "linkTypes": [],
+            "onlyUpdatedIssues": false,
+            "processIssuesInBulk": false
+          },
+          "children": [
+            {
+              "id": "41000045",
+              "component": "ACTION",
+              "parentId": "41000046",
+              "conditionParentId": null,
+              "schemaVersion": 10,
+              "type": "jira.issue.edit",
+              "value": {
+                "operations": [
+                  {
+                    "field": {
+                      "type": "ID",
+                      "value": "fixVersions"
+                    },
+                    "fieldType": "fixVersions",
+                    "type": "SET",
+                    "value": {
+                      "type": "COPY",
+                      "value": "trigger"
+                    }
+                  }
+                ],
+                "advancedFields": null,
+                "sendNotifications": false,
+                "useLegacyRendering": false
+              },
+              "children": [],
+              "conditions": []
+            }
+          ],
+          "conditions": []
+        }
+      ],
+      "canOtherRuleTrigger": false,
+      "notifyOnError": "FIRSTERROR",
+      "projects": [
+        {
+          "projectId": "10050",
+          "projectTypeKey": "software"
+        }
+      ],
+      "labels": [],
+      "tags": []
+    }
+  ]
+}

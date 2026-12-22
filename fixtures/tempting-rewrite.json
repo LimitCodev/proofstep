@@ -1,0 +1,437 @@
+{
+  "original": {
+    "id": 9101,
+    "clientKey": "00000000-0000-0000-0000-000000000000",
+    "name": "Email on-call for incidents",
+    "state": "DISABLED",
+    "description": "Made-up rule for the ProofStep demo. Lumbra Freight is a fictional company.",
+    "authorAccountId": "fictional-account",
+    "actor": {
+      "type": "ACCOUNT_ID",
+      "value": "fictional-automation-actor"
+    },
+    "created": 1764547200000,
+    "updated": 1766361600000,
+    "trigger": {
+      "id": "41000032",
+      "component": "TRIGGER",
+      "parentId": null,
+      "conditionParentId": null,
+      "schemaVersion": 1,
+      "type": "jira.issue.event.trigger:created",
+      "value": {
+        "eventKey": "jira:issue_created",
+        "issueEvent": "issue_created"
+      },
+      "children": [],
+      "conditions": []
+    },
+    "components": [
+      {
+        "id": "41000033",
+        "component": "CONDITION",
+        "parentId": null,
+        "conditionParentId": null,
+        "schemaVersion": 1,
+        "type": "jira.jql.condition",
+        "value": "project = LUM AND issuetype = Incident",
+        "children": [],
+        "conditions": []
+      },
+      {
+        "id": "41000034",
+        "component": "ACTION",
+        "parentId": null,
+        "conditionParentId": null,
+        "schemaVersion": 10,
+        "type": "jira.issue.edit",
+        "value": {
+          "operations": [
+            {
+              "field": {
+                "type": "ID",
+                "value": "priority"
+              },
+              "fieldType": "priority",
+              "type": "SET",
+              "value": {
+                "type": "NAME",
+                "value": "Highest"
+              }
+            }
+          ],
+          "advancedFields": null,
+          "sendNotifications": false,
+          "useLegacyRendering": false
+        },
+        "children": [],
+        "conditions": []
+      },
+      {
+        "id": "41000035",
+        "component": "ACTION",
+        "parentId": null,
+        "conditionParentId": null,
+        "schemaVersion": 1,
+        "type": "jira.issue.refresh.issue",
+        "value": {
+          "delayMs": null
+        },
+        "children": [],
+        "conditions": []
+      },
+      {
+        "id": "41000036",
+        "component": "CONDITION",
+        "parentId": null,
+        "conditionParentId": null,
+        "schemaVersion": 3,
+        "type": "jira.issue.condition",
+        "value": {
+          "selectedField": {
+            "type": "ID",
+            "value": "priority"
+          },
+          "selectedFieldType": "priority",
+          "comparison": "EQUALS",
+          "compareValue": {
+            "type": "NAME",
+            "modifier": null,
+            "value": "Highest",
+            "multiValue": false,
+            "source": null
+          }
+        },
+        "children": [],
+        "conditions": []
+      },
+      {
+        "id": "41000037",
+        "component": "ACTION",
+        "parentId": null,
+        "conditionParentId": null,
+        "schemaVersion": 3,
+        "type": "jira.issue.outgoing.email",
+        "value": {
+          "from": "",
+          "fromName": "",
+          "replyTo": "",
+          "to": [
+            {
+              "type": "FREE",
+              "value": "oncall@lumbra-freight.example"
+            }
+          ],
+          "cc": [],
+          "bcc": [],
+          "subject": "Incident {{issue.key}}: {{issue.summary}}",
+          "body": "A new incident needs you. Priority is now Highest. {{issue.url}}",
+          "mimeType": "text/html",
+          "convertLineBreaks": true
+        },
+        "children": [],
+        "conditions": []
+      }
+    ],
+    "canOtherRuleTrigger": false,
+    "notifyOnError": "FIRSTERROR",
+    "projects": [
+      {
+        "projectId": "10050",
+        "projectTypeKey": "software"
+      }
+    ],
+    "labels": [],
+    "tags": []
+  },
+  "rewrite": {
+    "id": 9101,
+    "clientKey": "00000000-0000-0000-0000-000000000000",
+    "name": "Email on-call for incidents",
+    "state": "DISABLED",
+    "description": "Made-up rule for the ProofStep demo. Lumbra Freight is a fictional company.",
+    "authorAccountId": "fictional-account",
+    "actor": {
+      "type": "ACCOUNT_ID",
+      "value": "fictional-automation-actor"
+    },
+    "created": 1764547200000,
+    "updated": 1766361600000,
+    "trigger": {
+      "id": "41000032",
+      "component": "TRIGGER",
+      "parentId": null,
+      "conditionParentId": null,
+      "schemaVersion": 1,
+      "type": "jira.issue.event.trigger:created",
+      "value": {
+        "eventKey": "jira:issue_created",
+        "issueEvent": "issue_created"
+      },
+      "children": [],
+      "conditions": []
+    },
+    "components": [
+      {
+        "id": "41000033",
+        "component": "CONDITION",
+        "parentId": null,
+        "conditionParentId": null,
+        "schemaVersion": 1,
+        "type": "jira.jql.condition",
+        "value": "project = LUM AND issuetype = Incident",
+        "children": [],
+        "conditions": []
+      },
+      {
+        "id": "41000036",
+        "component": "CONDITION",
+        "parentId": null,
+        "conditionParentId": null,
+        "schemaVersion": 3,
+        "type": "jira.issue.condition",
+        "value": {
+          "selectedField": {
+            "type": "ID",
+            "value": "priority"
+          },
+          "selectedFieldType": "priority",
+          "comparison": "EQUALS",
+          "compareValue": {
+            "type": "NAME",
+            "modifier": null,
+            "value": "Highest",
+            "multiValue": false,
+            "source": null
+          }
+        },
+        "children": [],
+        "conditions": []
+      },
+      {
+        "id": "41000034",
+        "component": "ACTION",
+        "parentId": null,
+        "conditionParentId": null,
+        "schemaVersion": 10,
+        "type": "jira.issue.edit",
+        "value": {
+          "operations": [
+            {
+              "field": {
+                "type": "ID",
+                "value": "priority"
+              },
+              "fieldType": "priority",
+              "type": "SET",
+              "value": {
+                "type": "NAME",
+                "value": "Highest"
+              }
+            }
+          ],
+          "advancedFields": null,
+          "sendNotifications": false,
+          "useLegacyRendering": false
+        },
+        "children": [],
+        "conditions": []
+      },
+      {
+        "id": "41000035",
+        "component": "ACTION",
+        "parentId": null,
+        "conditionParentId": null,
+        "schemaVersion": 1,
+        "type": "jira.issue.refresh.issue",
+        "value": {
+          "delayMs": null
+        },
+        "children": [],
+        "conditions": []
+      },
+      {
+        "id": "41000037",
+        "component": "ACTION",
+        "parentId": null,
+        "conditionParentId": null,
+        "schemaVersion": 3,
+        "type": "jira.issue.outgoing.email",
+        "value": {
+          "from": "",
+          "fromName": "",
+          "replyTo": "",
+          "to": [
+            {
+              "type": "FREE",
+              "value": "oncall@lumbra-freight.example"
+            }
+          ],
+          "cc": [],
+          "bcc": [],
+          "subject": "Incident {{issue.key}}: {{issue.summary}}",
+          "body": "A new incident needs you. Priority is now Highest. {{issue.url}}",
+          "mimeType": "text/html",
+          "convertLineBreaks": true
+        },
+        "children": [],
+        "conditions": []
+      }
+    ],
+    "canOtherRuleTrigger": false,
+    "notifyOnError": "FIRSTERROR",
+    "projects": [
+      {
+        "projectId": "10050",
+        "projectTypeKey": "software"
+      }
+    ],
+    "labels": [],
+    "tags": []
+  },
+  "fixed": {
+    "id": 9101,
+    "clientKey": "00000000-0000-0000-0000-000000000000",
+    "name": "Email on-call for incidents",
+    "state": "DISABLED",
+    "description": "Made-up rule for the ProofStep demo. Lumbra Freight is a fictional company.",
+    "authorAccountId": "fictional-account",
+    "actor": {
+      "type": "ACCOUNT_ID",
+      "value": "fictional-automation-actor"
+    },
+    "created": 1764547200000,
+    "updated": 1766361600000,
+    "trigger": {
+      "id": "41000032",
+      "component": "TRIGGER",
+      "parentId": null,
+      "conditionParentId": null,
+      "schemaVersion": 1,
+      "type": "jira.issue.event.trigger:created",
+      "value": {
+        "eventKey": "jira:issue_created",
+        "issueEvent": "issue_created"
+      },
+      "children": [],
+      "conditions": []
+    },
+    "components": [
+      {
+        "id": "41000033",
+        "component": "CONDITION",
+        "parentId": null,
+        "conditionParentId": null,
+        "schemaVersion": 1,
+        "type": "jira.jql.condition",
+        "value": "project = LUM AND issuetype = Incident",
+        "children": [],
+        "conditions": []
+      },
+      {
+        "id": "41000034",
+        "component": "ACTION",
+        "parentId": null,
+        "conditionParentId": null,
+        "schemaVersion": 10,
+        "type": "jira.issue.edit",
+        "value": {
+          "operations": [
+            {
+              "field": {
+                "type": "ID",
+                "value": "priority"
+              },
+              "fieldType": "priority",
+              "type": "SET",
+              "value": {
+                "type": "NAME",
+                "value": "Highest"
+              }
+            }
+          ],
+          "advancedFields": null,
+          "sendNotifications": false,
+          "useLegacyRendering": false
+        },
+        "children": [],
+        "conditions": []
+      },
+      {
+        "id": "41000035",
+        "component": "ACTION",
+        "parentId": null,
+        "conditionParentId": null,
+        "schemaVersion": 1,
+        "type": "jira.issue.refresh.issue",
+        "value": {
+          "delayMs": null
+        },
+        "children": [],
+        "conditions": []
+      },
+      {
+        "id": "41000036",
+        "component": "CONDITION",
+        "parentId": null,
+        "conditionParentId": null,
+        "schemaVersion": 3,
+        "type": "jira.issue.condition",
+        "value": {
+          "selectedField": {
+            "type": "ID",
+            "value": "priority"
+          },
+          "selectedFieldType": "priority",
+          "comparison": "EQUALS",
+          "compareValue": {
+            "type": "NAME",
+            "modifier": null,
+            "value": "Highest",
+            "multiValue": false,
+            "source": null
+          }
+        },
+        "children": [],
+        "conditions": []
+      },
+      {
+        "id": "41000037",
+        "component": "ACTION",
+        "parentId": null,
+        "conditionParentId": null,
+        "schemaVersion": 3,
+        "type": "jira.issue.outgoing.email",
+        "value": {
+          "from": "",
+          "fromName": "",
+          "replyTo": "",
+          "to": [
+            {
+              "type": "FREE",
+              "value": "oncall@lumbra-freight.example"
+            }
+          ],
+          "cc": [],
+          "bcc": [],
+          "subject": "Incident {{issue.key}}: {{issue.summary}}",
+          "body": "A new incident needs you. Priority is now Highest. {{issue.url}}",
+          "mimeType": "text/html",
+          "convertLineBreaks": true
+        },
+        "children": [],
+        "conditions": []
+      }
+    ],
+    "canOtherRuleTrigger": false,
+    "notifyOnError": "FIRSTERROR",
+    "projects": [
+      {
+        "projectId": "10050",
+        "projectTypeKey": "software"
+      }
+    ],
+    "labels": [],
+    "tags": []
+  }
+}
