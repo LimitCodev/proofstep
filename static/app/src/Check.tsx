@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import tempting from '../../../fixtures/tempting-rewrite.json?raw';
-import type { Cost, Logic, Proof } from '../../../shared/contracts';
+import type { Cost, Logic, Node, Proof } from '../../../shared/contracts';
 import { toLogic, type RuleJson, type Vault } from '../../../shared/envelope';
 import { call, CallFailed } from './api';
 import { check as T, FILE_ERROR, VERDICT } from './copy';
 import { checkPair, type Checked } from './flow';
 import { pretty, readFile, readText, sameName, type FileError, type Read, type Source } from './read';
 import { Assumptions, Button, Counterexample, FileButton, Notice, StatusMark, Steps, Technical, Title, useSteps, type Status } from './ui';
-import { cost, why } from './words';
+import { cost, steps, why } from './words';
 
 /** `text` always holds one rule. `rules` is the export it was picked from, when there was more than one. */
 export interface Side { text: string; rules: RuleJson[]; pick: number | null; guessed: boolean; json: boolean; bad: FileError | null }
@@ -36,6 +36,22 @@ export function fixTempting(r: RuleJson): RuleJson {
   return { ...r, trigger: { ...r.trigger, conditions: [...(r.trigger.conditions ?? []), first!] }, components: rest };
 }
 
+export interface Edit { rule: RuleJson; gone?: Node; swapped?: [Node, Node] }
+/** Every copy of the rule with one step removed, or with two neighbouring steps swapped. What they do is for the checker to say. */
+export function edits(r: RuleJson): Edit[] {
+  const inList = (list: Node[], put: (l: Node[]) => RuleJson): Edit[] => list.flatMap((n, i) => {
+    const next = list[i + 1], cut = (count: number, ...by: Node[]) => put(list.toSpliced(i, count, ...by));
+    // The paths of an If/Else are not steps: "Otherwise" must stay last. Only the steps inside them change.
+    const isPath = n.type === 'jira.condition.if.block';
+    return [
+      ...(isPath ? [] : [{ rule: cut(1), gone: n }]),
+      ...(isPath || !next || JSON.stringify(n) === JSON.stringify(next) ? [] : [{ rule: cut(2, next, n), swapped: [n, next] as [Node, Node] }]),
+      ...inList(n.children ?? [], (children) => cut(1, { ...n, children })),
+    ];
+  });
+  return inList(r.components, (components) => ({ ...r, components }));
+}
+
 type State = { k: 'idle' } | { k: 'checking' } | { k: 'failed'; code: string } | { k: 'done'; answer: Checked; identical: boolean; costs?: [string, string] };
 const MARK: Record<Proof['verdict'], Status> = { proven: 'verified', refuted: 'contradicted', unknown: 'unknown' };
 
@@ -43,6 +59,7 @@ export function Check({ vault, sides, setSides, onBack }: { vault: Vault; sides:
   const [state, setState] = useState<State>({ k: 'idle' });
   const [asked, setAsked] = useState(false);
   const [example, setExample] = useState(false);
+  const [broke, setBroke] = useState<{ from: string; to: string; turn: number; say: string } | null>(null);
   const run = useRef(0), verdict = useRef<HTMLElement>(null);
   useEffect(() => () => { run.current++; }, []);
   useEffect(() => { if (state.k === 'done' || state.k === 'failed') verdict.current?.scrollIntoView?.({ block: 'nearest' }); }, [state.k]);
@@ -76,7 +93,15 @@ export function Check({ vault, sides, setSides, onBack }: { vault: Vault; sides:
     change({ before: { ...emptySide, text: pretty(f.original) }, after: { ...emptySide, text: pretty(which === 'fixed' ? fixTempting(f.original) : f.rewrite) } });
   };
 
-  const say = state.k === 'checking' ? T.checking : state.k === 'done' ? `${VERDICT[state.answer.proof.verdict]}. ${state.answer.proof.verdict === 'refuted' ? T.differ : ''}` : '';
+  const breakIt = () => {
+    const all = edits(before.rule!), from = sides.before.text, turn = broke?.from === from ? (broke.turn + 1) % all.length : 0, e = all[turn]!, to = pretty(e.rule);
+    const name = (n: Node) => { const s = steps(vault.mask({ ...before.logic!, trigger: { ...before.logic!.trigger, conditions: [] }, components: [n] }))[1]!; return `"${`${s.lead} ${s.text}`.trim()}"`; };
+    setBroke({ from, to, turn, say: e.gone ? T.removed(name(e.gone)) : T.swapped(name(e.swapped![0]), name(e.swapped![1])) });
+    change({ ...sides, after: { ...emptySide, text: to } });
+  };
+
+  const note = broke && broke.to === sides.after.text ? `${broke.say} ${T.nowCheck}` : ''; // gone as soon as the rewrite is another one
+  const say = state.k === 'checking' ? T.checking : state.k === 'done' ? `${VERDICT[state.answer.proof.verdict]}. ${state.answer.proof.verdict === 'refuted' ? T.differ : ''}` : note;
   return (
     <div className="grid gap-6">
       <header className="grid justify-items-start gap-1">
@@ -99,7 +124,9 @@ export function Check({ vault, sides, setSides, onBack }: { vault: Vault; sides:
         <Button kind="primary" onClick={go} aria-disabled={state.k === 'checking'}>{T.check}</Button>
         <Button kind="link" onClick={() => loadExample('rewrite')}>{T.tempting}</Button>
         {example && <Button kind="link" onClick={() => loadExample('fixed')}>{T.fixed}</Button>}
+        {!!before.rule?.components.length && <Button kind="link" onClick={breakIt}>{T.breakIt}</Button>}
       </div>
+      {note && <p className="max-w-prose wrap-anywhere">{note}</p>}
 
       <p role="status" className="sr-only">{say}</p>
       <section ref={verdict} aria-label={T.answer} hidden={state.k === 'idle'} className="border-t border-border pt-6">
