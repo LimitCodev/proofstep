@@ -25,6 +25,9 @@ After changing any file in `engine/src`, run `npm run engine` and commit the gen
 | `fixtures/` | Fictional rules. Never commit a real export |
 | `tools/`, `scripts/` | Build steps and checks |
 
+## Small files
+- A code file has 100 lines at most and one responsibility. `tools/check-size.mjs` lists the exceptions, and that list may only shrink: whoever splits a file removes its entry.
+
 ## Changes
 - One topic per branch and pull request, small commits, `type: what changed` in English. CI must be green.
 - Every bug fix brings the test that fails without it. Break the code once on purpose and watch the test fail.
