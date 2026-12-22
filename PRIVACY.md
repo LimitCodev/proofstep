@@ -13,7 +13,7 @@ You open an automation export in your browser. Only part of it is sent to ProofS
 | Data in your file | Sent to the function? | Kept? |
 |---|---|---|
 | Rule name, author, rule ID, labels, project scope, actor | No | No |
-| URLs, tokens, passwords and non-standard request headers that ProofStep recognizes | No. Each is replaced by a mark. Smart values inside them, such as `{{issue.key}}`, stay visible | No |
+| URLs, tokens, passwords and non-standard request headers that ProofStep recognizes | No. Each is replaced by a mark. The path of a smart value inside them, such as `{{issue.key}}`, stays visible; its arguments don't | No |
 | Triggers, conditions, actions and branches | Yes, while the check runs | No |
 | Text inside those steps: comments, emails, request bodies | Yes, while the check runs | No |
 | Account IDs, email addresses and connection IDs written inside a step | Yes, while the check runs | No |

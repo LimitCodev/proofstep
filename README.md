@@ -29,7 +29,7 @@ On December 22, 2026, with the 182 automation rules that come with an Atlassian 
 | Time to analyze all of them and prove the final file, on a laptop | 1.6 s |
 | Shortened rules imported back into Jira | 1 tried, 1 accepted, not run yet |
 
-Most of the savings are one step: a condition that moves into the trigger. These are Atlassian's sample rules, not a customer's, so don't expect the same share on your site.
+Most of the savings are one step: a condition that moves into the trigger. These are Atlassian's sample rules, not a customer's, so don't expect the same share on your site. The export is private, so these numbers can't be reproduced from this repository.
 
 ## How it works
 
