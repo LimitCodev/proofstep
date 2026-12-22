@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Json, Logic, Node } from '../shared/contracts';
 import { verify } from '../src/adapt';
-import { checkPair, difference, type Report } from '../evidence/check';
+import { difference } from '../evidence/check/compare';
+import { checkPair } from '../evidence/check/pair';
+import type { Report } from '../evidence/check/report';
 
 test('no contradiction in 40 seeded pairs', () => {
   const out: Report = { counts: {}, problems: [], unconfirmed: [] };

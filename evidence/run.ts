@@ -4,8 +4,9 @@ import { readFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { parseArgs } from 'node:util';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
-import type * as Check from './check';
-import type { Report } from './check';
+import type * as Minimise from './check/minimise';
+import type * as Pair from './check/pair';
+import type { Problem, Report } from './check/report';
 
 interface Job { from: number; pairs: number; worlds: number; workers: number; k: number; wasm?: string }
 
@@ -14,7 +15,7 @@ function work(job: Job): Report {
     const id = require.resolve('../src/engine/wasm-bytes');
     require.cache[id] = Object.assign(new (module.constructor as new (id: string) => NodeModule)(id), { loaded: true, exports: { __esModule: true, default: job.wasm } });
   }
-  const { checkPair, minimise } = require('./check') as typeof Check;
+  const { checkPair } = require('./check/pair') as typeof Pair, { minimise } = require('./check/minimise') as typeof Minimise;
   const out: Report = { counts: {}, problems: [], unconfirmed: [] };
   for (let i = job.k; i < job.pairs; i += job.workers) checkPair(job.from + i, job.worlds, out);
   if ((require('../src/engine') as { backend: string }).backend !== 'wasm') throw new Error('expected the Wasm engine');
@@ -37,7 +38,7 @@ async function main(): Promise<void> {
   for (const [k, n] of Object.entries(counts).sort(([x], [y]) => x.localeCompare(y))) console.log(`  ${k.padEnd(40)} ${n}`);
   const unconfirmed = parts.flatMap((p) => p.unconfirmed).sort((x, y) => x - y); if (unconfirmed.length) console.log(`  refuted but not confirmed, pair seeds: ${unconfirmed.slice(0, 12).join(' ')}`);
   console.log(problems.length ? `PROBLEMS ${JSON.stringify(kinds)}` : 'No contradiction found.');
-  const size = (p: Check.Problem) => JSON.stringify([p.before, p.after]).length;
+  const size = (p: Problem) => JSON.stringify([p.before, p.after]).length;
   for (const kind of Object.keys(kinds)) { const p = problems.filter((x) => x.kind === kind).sort((x, y) => size(x) - size(y))[0]; console.log(`\n${kind} (pair seed ${p.seed}): ${p.detail}\n${JSON.stringify({ quietSite: p.quietSite, reading: p.reading, world: p.world, before: p.before, after: p.after })}`); }
   process.exitCode = problems.length ? 1 : 0;
 }
