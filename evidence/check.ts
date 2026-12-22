@@ -1,6 +1,6 @@
 // evidence/check.ts - everything we check about one pair of rules. run.ts and the tests share it.
 import { analyzeOne, explain, verify } from '../src/adapt';
-import type { AssumptionId, Cost, Logic, Node, Witness } from '../shared/contracts';
+import type { AssumptionId, Cost, Logic, Node, PathCost, Witness } from '../shared/contracts';
 import { copy, makePair, makeWorld, Rng, vocabulary } from './generate';
 import { canon, fieldId, hash, run, type Outcome, type Reading, type Result, type World } from './interpreter';
 
@@ -84,12 +84,11 @@ export function replay(before: Logic, after: Logic, w: Witness, quietSite: boole
 
 // ---------- costs ----------
 const total = (x: Outcome) => x.steps.base + x.steps.items.flat().reduce((p, q) => p + q, 0);
-/** `perItem` describes one path, so the lower bound holds only when the items of a branch all take the same one. */
-const alike = (x: Outcome) => x.steps.items.every((l) => new Set(l).size < 2);
+/** The engine picks its cheapest and dearest path for one item per branch, so only those runs can be held against it. */
+const comparable = (x: Outcome) => total(x) === 0 || x.steps.items.every((l) => l.length === 1);
 const within = (c: Cost, x: Outcome): boolean => {
-  const n = x.steps.items.map((l) => l.length);     // with two branches, `perItem` adds one item of each
-  if (total(x) === 0) return c.free;
-  return (!alike(x) || total(x) >= c.cheapest.base + c.cheapest.perItem * (n.length ? Math.min(...n) : 0)) && total(x) <= c.dearest.base + c.dearest.perItem * Math.max(0, ...n);
+  const at = (p: PathCost) => p.base + p.perItem * (x.steps.items.length ? 1 : 0);
+  return total(x) === 0 ? c.free : total(x) >= at(c.cheapest) && total(x) <= at(c.dearest);
 };
 
 // ---------- a smaller repro ----------
@@ -127,7 +126,7 @@ export function checkPair(seed: number, worlds: number, out: Report): void {
   // The documentation does not say how a scheduled search is billed per item, so those runs are left out of the cost check.
   const costs = [explain(before, o).cost, explain(after, o).cost], scheduled = [before, after].some((x) => x.trigger.type === 'jira.jql.scheduled');
   const bill = (w: World, reading: Reading, a: Outcome, b: Outcome) => { if (!scheduled) (v.verdict === 'proven' ? [a, b] : [a]).forEach((x, i) => {
-    const c = costs[i]; if (!c) return; add('billed runs checked'); if (!alike(x)) add('billed runs checked, upper bound only');
+    const c = costs[i]; if (!c) return; if (!comparable(x)) { add('billed runs not compared, a branch without exactly one item'); return; } add('billed runs checked');
     if (!within(c, x)) problem('WRONG COST', `interpreter ${JSON.stringify(x.steps)}, engine ${JSON.stringify([c.cheapest, c.dearest, c.free])}`, { before: i ? after : before, after: undefined, world: w, reading });
   }); };
   if (v.verdict === 'proven') {

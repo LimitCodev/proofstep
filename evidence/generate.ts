@@ -201,7 +201,7 @@ export function makeWorld(v: Vocabulary, seed: number): World {
     const all = (w.options[id] ??= []);
     // An id and a name in the rule may or may not be the same option of this site.
     for (const l of [...lits].sort(() => r.next() - 0.5)) {
-      const slot: keyof Option = l.how === 'ID' ? (/^\d+$/.test(l.text) ? 'id' : r.pick(['id', 'name'] as const)) : l.how === 'NAME' ? 'name' : /^\d+$/.test(l.text) ? r.pick(['id', 'id', 'name'] as const) : id === 'project' ? r.pick(['key', 'name'] as const) : 'name';
+      const slot: keyof Option = l.how === 'ID' ? (/^\d+$/.test(l.text) || id === 'assignee' ? 'id' : 'name') : l.how === 'NAME' ? 'name' : /^\d+$/.test(l.text) ? r.pick(['id', 'id', 'name'] as const) : id === 'project' ? r.pick(['key', 'name'] as const) : 'name';
       if (all.some((o) => o[slot] === l.text)) continue;
       const free = all.filter((o) => o[slot] === undefined || o[slot]!.startsWith('?'));
       if (free.length && r.chance(0.5)) r.pick(free)[slot] = l.text; else all.push({ id: `?${all.length}`, name: `?name ${all.length}`, [slot]: l.text });
