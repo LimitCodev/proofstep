@@ -24,9 +24,9 @@ const HINT: Record<ErrorCode, string> = {
 class Fail extends Error { constructor(readonly code: ErrorCode, readonly hint = HINT[code]) { super(code); } }
 
 // ---------- input ----------
-interface Input { text: string; parsed: Extract<Parsed, { ok: true }>; rule: RuleJson }
+interface Input { text: string; parsed: Extract<Parsed, { ok: true }>; rule: RuleJson; repaired?: boolean }
 function read(args: Record<string, unknown>, name: string): Input {
-  let text = args[name];
+  let text = args[name], repaired = false;
   const fail = (code: ErrorCode, hint = HINT[code]) => new Fail(code, `${name}: ${hint}`);
   if (typeof text !== 'string' || !text.trim()) throw fail('INVALID_INPUT');
   if (text.length > LIMITS.actionChars) throw fail('TOO_LARGE');
@@ -34,6 +34,7 @@ function read(args: Record<string, unknown>, name: string): Input {
   if (!parsed.ok && parsed.code === 'NOT_JSON') { // Rovo's chat box turns " into curly quotes while typing. Only for text that isn't JSON as it came.
     text = (text as string).replace(/[\u201c\u201d]/g, '"');
     parsed = parseExport(text as string);
+    repaired = true;
   }
   if (!parsed.ok) throw fail('NOT_A_RULE', parsed.code === 'NOT_JSON'
     ? 'This is not complete JSON. It may have been cut while copying. Do not repair it: ask for the whole rule again.' : undefined);
@@ -43,7 +44,7 @@ function read(args: Record<string, unknown>, name: string): Input {
   if (!isRule(rule)) throw fail('NOT_A_RULE');
   try { guard(parsed.root, LIMITS.actionChars); } catch { throw fail('INVALID_INPUT', 'This JSON is nested too deeply or uses a reserved key. Send the rule exactly as Jira exported it.'); }
   if (repeatsKey(text as string, parsed.root)) throw fail('INVALID_INPUT', 'This JSON has the same key twice in one object. Send the rule exactly as Jira exported it.');
-  return { text: text as string, parsed, rule };
+  return { text: text as string, parsed, rule, repaired };
 }
 
 /** Both sides are already here, so the engine compares the real strings. Masking adds nothing here and marks change on every run. */
@@ -53,13 +54,18 @@ class NoMask extends Vault { override mask<T>(v: T): T { return v; } }
 const besides = ({ root, shape }: Input['parsed']): RuleJson => ({ wrapper: Object.fromEntries(shape === 'rule' ? []
   : Object.entries(root).filter(([k, v]) => !['rule', 'rules', 'cloud'].includes(k) && !(Array.isArray(v) && !v.length))) }) as unknown as RuleJson;
 
+/** Curly quotes inside a text and around it look the same, so a repaired rule may not be the one in Jira. */
+const REPAIRED: Proof = { verdict: 'unknown', reason: ROUNDED.reason,
+  detail: `the chat changed the quotes in this JSON, so we can't be sure it is the same rule. No difference was found. To prove it, use ${PAGE}` };
+
 function prove(a: Input, b: Input): Proof {
   const p = pair(a.rule, b.rule, new NoMask());
   if (p.stop) return p.stop;
   const around = sameEnvelope(besides(a.parsed), besides(b.parsed));
   if (!around.same) return { verdict: 'unknown', reason: 'SCOPE_CHANGED', detail: 'what the files carry next to the rule, such as connections, is not the same' };
   if (hasRoundedNumber([a.parsed.root, b.parsed.root])) return ROUNDED;
-  return verify(p.before, p.after, { budget: VERIFY_BUDGET });
+  const proof = verify(p.before, p.after, { budget: VERIFY_BUDGET });
+  return proof.verdict === 'proven' && (a.repaired || b.repaired) ? REPAIRED : proof;
 }
 
 // ---------- output ----------
@@ -114,6 +120,7 @@ function action<T extends object>(name: string, run: (args: Record<string, unkno
     try {
       const out = run((args ?? {}) as Record<string, unknown>);
       if (Buffer.byteLength(JSON.stringify(out)) > MAX_REPLY_BYTES) throw new Fail('TOO_LARGE', `The answer is too long for a chat. Use ${PAGE} for this rule.`);
+      console.info(JSON.stringify({ name, ok: true, ...('verdict' in out && { verdict: out.verdict }) })); // never the rule
       return out;
     } catch (e) {
       const error = e instanceof Fail ? e.code : codeOf(e);
@@ -170,6 +177,7 @@ export const optimizeRule = action<OptimizeRuleOut>('optimize_rule', (args) => {
   const e = cost(rule), original = steps(e.cost), common = base(rule, clean, e);
   const keep = (summary: string, refused: OptimizeRuleOut['refused'] = []): OptimizeRuleOut =>
     ({ changed: false, summary, steps: { original, optimized: original }, rewrites: [], refused, next: 'Keep the original rule.', ...common, rule: text });
+  if (input.repaired) return keep(`Not changed: the chat changed the quotes in this JSON. Open the export in ${PAGE}.`);
   if (hasRoundedNumber(parsed.root)) return keep(`Not changed: ${ROUNDED.detail}.`);
 
   const r = analyzeOne(0, toLogic(rule), { budget: ANALYZE_BUDGET });
