@@ -15,6 +15,7 @@ Which file uses which file, and the names it takes from it. Written by `node too
   - `sides.ts`: Sides, emptySide
 - **Check.tsx**
   - `shared/contracts.ts`: Cost, Node
+  - `shared/review.ts`: review
   - `shared/vault.ts`: Vault
   - `CheckPanel.tsx`: Panel
   - `CheckVerdict.tsx`: Failed, State, Verdict
@@ -37,19 +38,36 @@ Which file uses which file, and the names it takes from it. Written by `node too
   - `ui/basics.tsx`: Button, FileButton, StatusMark
 - **CheckVerdict.tsx**
   - `shared/contracts.ts`: Proof
+  - `shared/review.ts`: Finding, added
+  - `CopyNote.tsx`: CopyNote
   - `copy/check.ts`: check
   - `copy/proof.ts`: VERDICT
+  - `copy/risks.ts`: risks
   - `flow.ts`: Checked
   - `ui/basics.tsx`: Button, Notice, Status, StatusMark, Technical
   - `ui/proof.tsx`: Assumptions, Counterexample
+  - `ui/risks.tsx`: Risks
+  - `words/note.ts`: note
   - `words/summary.ts`: why
+- **CopyNote.tsx**
+  - `copy/risks.ts`: risks
+  - `copy/rule.ts`: rule
+  - `ui/basics.tsx`: Button
 - **Download.tsx**
   - `copy/results.ts`: results
   - `ui/basics.tsx`: Button, Notice, StatusMark, Technical
   - `useDownload.ts`: useDownload
+- **FileRisks.tsx**
+  - `shared/envelope.ts`: RuleJson
+  - `shared/review-text.ts`: FINDING, FindingCode, bySeverity
+  - `shared/review.ts`: review
+  - `copy/risks.ts`: risks
+  - `ui/basics.tsx`: Button
+  - `ui/risks.tsx`: RiskTitle
 - **Results.tsx**
   - `shared/vault.ts`: Vault
   - `Download.tsx`: Download
+  - `FileRisks.tsx`: FileRisks
   - `ResultsTable.tsx`: ResultsTable, View
   - `Rule.tsx`: Rule
   - `copy/check.ts`: check
@@ -69,12 +87,15 @@ Which file uses which file, and the names it takes from it. Written by `node too
 - **Rule.tsx**
   - `shared/contracts.ts`: RuleResult
   - `shared/envelope.ts`: RuleJson, fromLogic, toLogic
+  - `shared/review.ts`: review
   - `shared/vault.ts`: Vault
   - `copy/results.ts`: OUTCOME
+  - `copy/risks.ts`: risks
   - `copy/rule.ts`: rule
   - `read.ts`: pretty
   - `ui/basics.tsx`: Button, OUTCOME_MARK, StatusMark, Title
   - `ui/proof.tsx`: Assumptions, Counterexample
+  - `ui/risks.tsx`: Risks
   - `ui/steps.tsx`: Steps, useSteps
   - `words/summary.ts`: cost, why
 - **Start.tsx**
@@ -95,6 +116,8 @@ Which file uses which file, and the names it takes from it. Written by `node too
   - `copy/count.ts`: n
 - **copy/results.ts**
   - `shared/contracts.ts`: Outcome
+  - `copy/count.ts`: n, rules
+- **copy/risks.ts**
   - `copy/count.ts`: n, rules
 - **copy/rule.ts**
   - `shared/contracts.ts`: RewriteId, Warning
@@ -141,6 +164,11 @@ Which file uses which file, and the names it takes from it. Written by `node too
   - `shared/contracts.ts`: Logic, Proof, Witness
   - `copy/proof.ts`: MODEL_LIMIT, lanes, proof
   - `words/story.ts`: Effect, story
+- **ui/risks.tsx**
+  - `shared/review-text.ts`: FINDING, FindingCode, Severity
+  - `shared/review.ts`: Finding
+  - `copy/risks.ts`: risks
+  - `ui/basics.tsx`: Status, StatusMark
 - **ui/steps.tsx**
   - `shared/contracts.ts`: Logic
   - `copy/words.ts`: words
@@ -168,6 +196,11 @@ Which file uses which file, and the names it takes from it. Written by `node too
   - `words/names.ts`: Obj, cap, component, field, val
 - **words/names.ts**
   - `copy/words.ts`: words
+- **words/note.ts**
+  - `shared/contracts.ts`: Proof
+  - `shared/review-text.ts`: FINDING, REVIEW_LIMIT
+  - `shared/review.ts`: Finding
+  - `copy/proof.ts`: MODEL_LIMIT, VERDICT, proof
 - **words/steps.ts**
   - `shared/contracts.ts`: Logic, Node
   - `copy/words.ts`: words
@@ -220,6 +253,13 @@ Which file uses which file, and the names it takes from it. Written by `node too
   - `adapt.ts`: explain, version
   - `budgets.ts`: VERIFY_BUDGET
   - `validate.ts`: codeOf
+- **actions/review-rule.ts**
+  - `shared/review-text.ts`: FINDING, REVIEW_LIMIT
+  - `shared/review.ts`: review
+  - `shared/tool-contracts.ts`: ReviewRuleOut
+  - `actions/input.ts`: read
+  - `actions/reply.ts`: action, base, cost
+  - `actions/text.ts`: MAX_LIST, cleaner
 - **actions/text.ts**
   - `shared/contracts.ts`: Cost, PathCost, Witness
   - `shared/envelope.ts`: RuleJson, toLogic
@@ -234,6 +274,7 @@ Which file uses which file, and the names it takes from it. Written by `node too
   - `engine/wasm-bytes.js`: (default)
 - **index.ts**
   - `actions.ts`: explainCost, optimizeRule, verifyRule
+  - `actions/review-rule.ts`: reviewRule
   - `resolvers.ts`: handlers
 - **resolvers.ts**
   - `shared/contracts.ts`: Logic, Proof, Reply, Resolvers, RuleResult
@@ -251,6 +292,16 @@ Which file uses which file, and the names it takes from it. Written by `node too
 - **contracts.ts** uses no other file
 - **envelope.ts**
   - `contracts.ts`: Logic, Node
+- **review-loop.ts**
+  - `contracts.ts`: Node
+  - `envelope.ts`: Obj, isObj
+- **review-text.ts** uses no other file
+- **review.ts**
+  - `contracts.ts`: Node
+  - `envelope.ts`: RuleJson, isObj
+  - `review-loop.ts`: mayLoop
+  - `review-text.ts`: FindingCode, bySeverity
+  - `tokens.ts`: SMART, secretSpans
 - **same.ts**
   - `contracts.ts`: Logic, Unknown
   - `envelope.ts`: RuleJson, isObj, toLogic
@@ -259,9 +310,28 @@ Which file uses which file, and the names it takes from it. Written by `node too
 - **tokens.ts** uses no other file
 - **tool-contracts.ts**
   - `contracts.ts`: AssumptionId, ErrorCode, Proof, RewriteId, UnknownReason, Witness
+  - `review-text.ts`: FindingCode, Severity
 - **vault.ts**
   - `envelope.ts`: Obj, isObj
   - `tokens.ts`: MARK, SAFE_HEADER, SMART, isSecretKey, readable, secretSpans
+
+## cli
+
+- **compare.ts**
+  - `shared/contracts.ts`: LIMITS
+  - `shared/envelope.ts`: Parsed, RuleJson, isRule, parseExport
+  - `shared/review.ts`: Finding, added, review
+  - `src/actions/prove.ts`: prove
+  - `src/actions/text.ts`: cleaner
+  - `src/validate.ts`: guard, repeatsKey
+- **main.ts**
+  - `compare.ts`: BadFile, compare, exitCode, readFile
+  - `report.ts`: markdown
+  - `src/adapt.ts`: version
+- **report.ts**
+  - `compare.ts`: Row, Status
+  - `shared/review-text.ts`: FINDING, REVIEW_LIMIT
+  - `shared/review.ts`: Finding
 
 ## engine/src
 

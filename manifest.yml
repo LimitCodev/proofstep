@@ -97,6 +97,21 @@ modules:
           required: true
           description: One rule, or an export file with exactly one rule, as unmodified JSON text. Max 60000 characters.
 
+    - key: review_rule
+      name: Review a rule for production
+      function: reviewRule
+      actionVerb: GET
+      description: >-
+        Lists known production risks in one Jira Automation rule (JSON): secrets in the text, text from
+        other people that reaches an AI agent, loops, silent failures and data that leaves Jira. Fixed
+        checks, no AI. Use before turning a rule on. Read-only.
+      inputs:
+        rule:
+          title: Rule JSON
+          type: string
+          required: true
+          description: One rule, or an export file with exactly one rule, as unmodified JSON text. Max 60000 characters.
+
   rovo:mcp:
     - key: proofstep-mcp
       name: ProofStep
@@ -104,6 +119,7 @@ modules:
         - verify_rule
         - explain_cost
         - optimize_rule
+        - review_rule
 
   rovo:agent:
     - key: proofstep-agent
@@ -115,10 +131,12 @@ modules:
         - Is this rewritten rule equivalent to my original?
         - Why does this automation rule use so many steps?
         - Rewrite this rule with fewer steps.
+        - Is this rule safe to turn on?
       actions:
         - verify_rule
         - explain_cost
         - optimize_rule
+        - review_rule
 
   function:
     - key: resolver
@@ -135,6 +153,10 @@ modules:
         memoryMB: 1024
     - key: optimizeRule
       handler: index.optimizeRule
+      runtime:
+        memoryMB: 1024
+    - key: reviewRule
+      handler: index.reviewRule
       runtime:
         memoryMB: 1024
 

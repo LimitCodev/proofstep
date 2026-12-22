@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import type { RuleResult } from '../../../shared/contracts';
 import { fromLogic, toLogic, type RuleJson } from '../../../shared/envelope';
+import { review } from '../../../shared/review';
 import type { Vault } from '../../../shared/vault';
 import { OUTCOME } from './copy/results';
+import { risks } from './copy/risks';
 import { rule as T } from './copy/rule';
 import { pretty } from './read';
 import { Button, OUTCOME_MARK, StatusMark, Title } from './ui/basics';
 import { Assumptions, Counterexample } from './ui/proof';
+import { Risks } from './ui/risks';
 import { Steps, useSteps } from './ui/steps';
 import { cost, why } from './words/summary';
 
@@ -60,6 +63,7 @@ export function Rule({ rule, name, result: r, vault, onBack }: { rule: RuleJson;
         </section>
       )}
       {r.warnings.length > 0 && <section><h2 className={h2}>{T.notes}</h2><ul className="grid max-w-prose list-disc gap-1 pt-2 pl-5">{r.warnings.map((w) => <li key={w}>{T.warning[w] ?? w}</li>)}</ul></section>}
+      <section className="grid gap-3"><h2 className={h2}>{risks.title}</h2><Risks list={review(rule)} /></section>
     </div>
   );
 }

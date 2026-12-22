@@ -18,7 +18,7 @@ test('the real Forge bundle loads and every exported function answers', { timeou
     process.env.PROOFSTEP_ENGINE = backend;
     delete require.cache[require.resolve(file)];
     const app = require(file);
-    assert.deepEqual(Object.keys(app).sort(), ['explainCost', 'optimizeRule', 'resolver', 'verifyRule']);
+    assert.deepEqual(Object.keys(app).sort(), ['explainCost', 'optimizeRule', 'resolver', 'reviewRule', 'verifyRule']);
     const invoke = (functionKey: string, payload: unknown) => app.resolver({ call: { functionKey, payload }, context: {} }, {});
     const logic = { trigger: original.trigger, components: original.components, canOtherRuleTrigger: false };
     assert.equal((await invoke('health', { v: 1 })).data.backend, backend);
@@ -28,6 +28,6 @@ test('the real Forge bundle loads and every exported function answers', { timeou
     assert.equal((await invoke('explain', { v: 1, logic: {} })).error, 'NOT_A_RULE');
     assert.equal(app.verifyRule({ original_rule: text(original), candidate_rule: text(fixed) }).verdict, 'proven');
     assert.equal(app.verifyRule({ original_rule: text(original), candidate_rule: text(rewrite) }).verdict, 'refuted');
-    assert.ok(app.explainCost({ rule: text(original) }).steps_per_run); assert.equal(app.optimizeRule({ rule: text(original) }).changed, true);
+    assert.ok(app.explainCost({ rule: text(original) }).steps_per_run); assert.equal(app.optimizeRule({ rule: text(original) }).changed, true); assert.ok(app.reviewRule({ rule: text(original) }).checked_for.length);
   }
 });

@@ -3,6 +3,7 @@ import type { Vault } from '../../../shared/vault';
 import { check } from './copy/check';
 import { results as T } from './copy/results';
 import { Download } from './Download';
+import { FileRisks } from './FileRisks';
 import type { File_ } from './read';
 import { ResultsTable, type View } from './ResultsTable';
 import { Rule } from './Rule';
@@ -85,6 +86,7 @@ export function Results({ file, vault, onBack, onCheck }: { file: File_; vault: 
       )}
 
       {phase !== 'running' && optimized.length > 0 && <Download ref={end} name={name} {...final} />}
+      {phase === 'done' && !dead && <FileRisks rules={rules} name={name} onOpen={(ref) => { if (got.has(ref)) { cameFrom.current = ref; setOpen(ref); } }} />}
     </div>
   );
 }

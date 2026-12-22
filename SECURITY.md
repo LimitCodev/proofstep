@@ -11,7 +11,7 @@ Use [private vulnerability reporting](https://github.com/unac-team-challenges/pr
 | Topic | What we do | Where to check |
 |---|---|---|
 | Access | One scope, `read:jira-work`. This version makes no Jira API call with it | `manifest.yml`; `tools/verify.sh`, checks B1 and B8 |
-| Writes | None. ProofStep cannot create, change or import rules. A person imports the file | `manifest.yml`: the three actions are `GET` |
+| Writes | None. ProofStep cannot create, change or import rules. A person imports the file | `manifest.yml`: the four actions are `GET` |
 | Server | The function receives rule logic, runs the checker and answers. It does not call Jira or any other server | `tools/verify.sh`, check B1 |
 | Storage | None on the server and none in the browser | checks B2 and B5 |
 | Network | No external domains, remotes or web triggers | `manifest.yml` |

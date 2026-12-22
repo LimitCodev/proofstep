@@ -1,4 +1,5 @@
 // shared/tool-contracts.ts - what the Rovo and MCP tools answer: flat JSON, short, most useful first.
+import type { FindingCode, Severity } from './review-text';
 import type { AssumptionId, ErrorCode, Proof, RewriteId, UnknownReason, Witness } from './contracts';
 
 interface ActionBase { engine: string; components_seen: number; unsupported: { id: string; type: string }[] }
@@ -19,4 +20,8 @@ export interface OptimizeRuleOut extends ActionBase {
   rule: string;                                          // full rule JSON in the wrapper it came in
   rewrites: { id: RewriteId; saves: string }[]; refused: { id: RewriteId; why: string }[];
   certificate?: string; next: string;
+}
+export interface ReviewRuleOut extends ActionBase {
+  summary: string; checked_for: string[]; limits: string;
+  findings: { code: FindingCode; severity: Severity; title: string; why: string; fix: string; component: { id: string; type: string } }[];
 }
